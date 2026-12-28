@@ -11,6 +11,8 @@ The version number lives in `package.json`, `core/Cargo.toml`, `src-tauri/Cargo.
 ## [0.2.0] - 2026-12-27
 
 ### Added
+- Downloads in the release: signed Android APK, Flatpak bundle and portable Windows executable
+- MIT license
 - The address of a link is shown at the bottom left while the pointer is on it
 - Search engine presets: DuckDuckGo, DuckDuckGo Lite, Brave, Bing, Yahoo, Ecosia, Wikipedia and Wiby
 - Stylesheet presets (MVP.css, Pico, Sakura, Simple.css, Tacit) for all sites or for a single rule
@@ -18,6 +20,19 @@ The version number lives in `package.json`, `core/Cargo.toml`, `src-tauri/Cargo.
 
 ### Fixed
 - Stylesheets that follow the system theme now follow the theme of the app
+
+### Fixed in the build
+- The Windows setup script failed when started from PowerShell 7
+
+### Known issues
+- The Windows executable is not code-signed. It was checked only by opening a page on a GitHub Actions runner
+- The APK was tested on the Android 15 emulator, not on a physical phone. A debug APK installed before
+  must be uninstalled first, because the signature differs
+- Android: the system back gesture leaves the app instead of going back a page
+- Android: status bar icons follow the system theme, not the app theme
+- Some HTML tags, such as `<sup>`, show up as text
+- Open tabs are not restored after restarting
+- YouTube does not play inside the app on Linux
 
 ## [0.1.0] - 2026-12-27
 

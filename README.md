@@ -8,11 +8,15 @@ A Markdown web page reader: [Blood Browser](https://github.com/context-dot-dev/b
 
 ## Supported platforms
 
+Downloads are on the [releases page](https://github.com/LucasLixo/hemo/releases); check them with `SHA256SUMS.txt`.
+
 | Platform | Package | Requirements | State |
 |----------|---------|--------------|-------|
-| Linux | Flatpak | x86_64 | Works; built and installed locally |
-| Android | APK (debug) | Android 11 (API 30) or later, arm64 | Tested on the Android 15 emulator, not on a physical phone |
-| Windows | portable `.exe` | x86_64 | Build script written; never built or run on Windows |
+| Linux | `.flatpak` | x86_64, Flathub for the GNOME runtime | Installed from the file and started |
+| Android | `.apk` | Android 11 (API 30) or later, arm64 | Tested on the Android 15 emulator, not on a physical phone |
+| Windows | portable `.exe` | x86_64, WebView2 runtime | Opens a page on a GitHub Actions runner; not code-signed |
+
+Install the Flatpak with `flatpak install --user Hemo-0.2.0-linux-x86_64.flatpak`.
 
 macOS and iOS are not supported.
 
@@ -44,7 +48,13 @@ without the window frame. The mobile images are from the Android 15 emulator.
     mise run build:blood-android      # installs the NDK if missing
     mise run android:emulator         # Android 15 emulator that runs the arm64 APK
     mise run build:apk                # build/Hemo-debug-arm64.apk
+    mise run build:apk:release        # build/Hemo-release-arm64.apk, needs the signing key below
     mise run build:windows            # on Windows: build/Hemo-portable-x64.exe
+
+The release APK is signed with `~/.config/hemo/release.jks` (or `HEMO_KEYSTORE`), alias `hemo`, with the
+password in `release.password` beside it. Create one with `keytool -genkeypair -keystore release.jks
+-storetype PKCS12 -alias hemo -keyalg RSA -keysize 4096 -validity 10000`, and keep a backup: updates must
+be signed with the same key.
 
 ## Layout
 - `core/`: per-site rules, URL handling and Blood arguments (tested)
@@ -57,10 +67,8 @@ without the window frame. The mobile images are from the Android 15 emulator.
 - `vendor/blood-browser`: submodule at the release named in `BLOOD_VERSION`
 
 ## Status
-- Linux: works as a Flatpak (local install).
-- Android (API 30+, arm64): Blood (patched by `patches/blood-android.patch`) works over adb on Android 15. The app runs on the Android 15 emulator; the APK has not been installed on a physical phone. On Android, downloads open the system save dialog; the system back gesture does not walk the page history.
-- Windows: task and portable `.exe` written, not yet tested on Windows.
-- GitHub Actions: pending.
+- Android: Blood is patched by `patches/blood-android.patch`. Downloads open the system save dialog; the system back gesture does not walk the page history.
+- Windows: built by the manual `Windows` workflow in GitHub Actions. A pipeline for the other platforms is pending.
 - YouTube does not play inside the app on Linux (error 153); it stays a link. Blogger videos play.
 - Open tabs are not restored after restarting.
 - With custom headers the app fetches the page itself; page scripts do not get those headers.
