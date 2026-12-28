@@ -173,7 +173,7 @@ function applyTheme() {
 // The toolbar and the app's own screens take the colors of the stylesheet in use: the one of the
 // page on screen, or else the general one.
 function syncChrome() {
-  const page = !panel && tab?.page && tab.frame.contentDocument;
+  const page = !panel && tab?.page ? tab.frame.contentDocument : null;
   const doc = page?.querySelector('main') ? page : configDoc;
   if (!doc.body || (doc === configDoc && !$('theme-css').textContent)) return;
   const styleOf = (node) => doc.defaultView.getComputedStyle(node);
