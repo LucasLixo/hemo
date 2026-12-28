@@ -82,7 +82,9 @@ install_missing() {
 # npm builds the interface files. When the system has none recent enough, the official Node.js
 # build is downloaded to the cache, checked and used only here.
 ensure_node() {
-    if has npm && has node && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 18 ]; then
+    # A version manager may leave a `node` command that fails to run: that counts as none.
+    major=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null) || major=0
+    if has npm && [ "${major:-0}" -ge 18 ] && npm -v >/dev/null 2>&1; then
         return 0
     fi
     node_version=$(sed -n 's/^node = "\(.*\)"$/\1/p' "$source_dir/mise.toml")
