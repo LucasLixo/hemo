@@ -4,13 +4,23 @@ mod vars;
 pub use vars::Now;
 use vars::{expand, variables};
 
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-/// DuckDuckGo results point to a page that redirects with JavaScript; go straight to the target.
+/// DuckDuckGo and Bing results point to a page that redirects with JavaScript; go straight to the target.
 fn unwrap_redirect(url: Url) -> Url {
     let host = url.host_str().unwrap_or("");
+    if (host == "bing.com" || host == "www.bing.com") && url.path() == "/ck/a" {
+        // `u` is "a1" followed by the target in unpadded base64url.
+        let target = url.query_pairs().find(|(k, _)| k == "u")
+            .and_then(|(_, v)| URL_SAFE_NO_PAD.decode(v.strip_prefix("a1")?).ok())
+            .and_then(|bytes| Url::parse(std::str::from_utf8(&bytes).ok()?).ok());
+        if let Some(target) = target.filter(|t| matches!(t.scheme(), "http" | "https")) {
+            return target;
+        }
+    }
     if (host == "duckduckgo.com" || host.ends_with(".duckduckgo.com")) && url.path() == "/l/" {
         let target = url.query_pairs().find(|(k, _)| k == "uddg").and_then(|(_, v)| Url::parse(&v).ok());
         if let Some(target) = target.filter(|t| matches!(t.scheme(), "http" | "https")) {
@@ -214,6 +224,15 @@ mod tests {
         let link = "https://duckduckgo.com/l/?uddg=https%3A%2F%2Frust%2Dlang.org%2F&rut=abc";
         assert_eq!(normalize(link, SEARCH).unwrap(), "https://rust-lang.org/");
         let bad = "https://duckduckgo.com/l/?uddg=file%3A%2F%2F%2Fetc%2Fpasswd";
+        assert_eq!(normalize(bad, SEARCH).unwrap(), bad);
+    }
+
+    #[test]
+    fn unwraps_bing_results() {
+        let link = "https://www.bing.com/ck/a?!&&p=abc&u=a1aHR0cHM6Ly9ydXN0LWxhbmcub3JnLw&ntb=1";
+        assert_eq!(normalize(link, SEARCH).unwrap(), "https://rust-lang.org/");
+        // "file:///etc" is refused.
+        let bad = "https://www.bing.com/ck/a?u=a1ZmlsZTovLy9ldGM";
         assert_eq!(normalize(bad, SEARCH).unwrap(), bad);
     }
 

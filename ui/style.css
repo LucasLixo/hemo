@@ -30,6 +30,7 @@ button { cursor: pointer; }
 #status { margin: 0; padding: 0 10px; color: var(--accent); white-space: pre-wrap; }
 #status:not(:empty) { padding: 6px 10px; }
 main { flex: 1; min-height: 0; position: relative; }
+#link-hint { position: absolute; left: 0; bottom: 0; max-width: 90%; z-index: 1; padding: 3px 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; background: var(--soft); border: 1px solid var(--line); border-radius: 0 6px 0 0; pointer-events: none; }
 #frames iframe { position: absolute; inset: 0; }
 #frames iframe.inactive { visibility: hidden; }
 section { height: 100%; overflow: auto; padding: 16px max(16px, calc(50% - 360px)); }

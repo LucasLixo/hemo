@@ -8,6 +8,15 @@ The version number lives in `package.json`, `core/Cargo.toml`, `src-tauri/Cargo.
 
 ## [Unreleased]
 
+### Added
+- The address of a link is shown at the bottom left while the pointer is on it
+- Search engine presets: DuckDuckGo, DuckDuckGo Lite, Brave, Bing, Yahoo, Ecosia, Wikipedia and Wiby
+- Stylesheet presets (MVP.css, Pico, Sakura, Simple.css, Tacit) for all sites or for a single rule
+- Bing result links go straight to the target page
+
+### Fixed
+- Stylesheets that follow the system theme now follow the theme of the app
+
 ## [0.1.0] - 2026-12-27
 
 First version.

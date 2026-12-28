@@ -20,6 +20,9 @@ struct Data {
     disable_cache: bool,
     /// Cache limit in MB; 0 is the default.
     cache_mb: u32,
+    /// Stylesheets for sites without a CSS rule; empty is the built-in one.
+    style_light: String,
+    style_dark: String,
 }
 
 const DEFAULT_CACHE_MB: u32 = 50;
@@ -348,7 +351,12 @@ fn show(app: &AppHandle, data: &Data, page: Cached, mut warnings: Vec<String>) -
             .filter_map(|s| css(app, data, s).map_err(|e| warnings.push(format!("warn.css|{s}: {e}"))).ok())
             .collect::<Vec<_>>()
     };
-    let (css_light, css_dark) = (sheets(&page.css_light), sheets(&page.css_dark));
+    // Sites with no CSS rule get the style chosen in the settings.
+    let chosen = |rules: &[String], style: &String| {
+        if rules.is_empty() && !style.is_empty() { vec![style.clone()] } else { rules.to_vec() }
+    };
+    let css_light = sheets(&chosen(&page.css_light, &data.style_light));
+    let css_dark = sheets(&chosen(&page.css_dark, &data.style_dark));
     Page { url: page.url, markdown: page.markdown, css_light, css_dark, warnings }
 }
 

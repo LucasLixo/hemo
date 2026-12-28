@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const md = window.markdownit({ html: false, linkify: true });
 const system = matchMedia('(prefers-color-scheme: dark)');
 
-let data = { favorites: [], rules: [], search: '', theme: '', language: '', disable_history: false, disable_cache: false, cache_mb: 0 };
+let data = { favorites: [], rules: [], search: '', theme: '', language: '', disable_history: false, disable_cache: false, cache_mb: 0, style_light: '', style_dark: '' };
 let visits = []; // newest first
 // Each tab keeps its own iframe, so switching keeps the scroll position and playing media.
 let tabs = [];
@@ -83,6 +83,7 @@ function refresh() {
   if (view === 'start') renderFavorites();
   if (view === 'history') renderHistory();
   updateStar();
+  showLink('');
   renderTabs();
   status(tab.status);
 }
@@ -129,7 +130,7 @@ async function defaultCss() {
 
 async function render({ page, frame }) {
   const sheets = dark() ? page.css_dark : page.css_light;
-  const css = sheets.length ? sheets : [await defaultCss()];
+  const css = sheets.length ? sheets.map((s) => forceScheme(s, dark())) : [await defaultCss()];
   const body = DOMPurify.sanitize(md.render(page.markdown), { RETURN_DOM_FRAGMENT: true });
   for (const link of body.querySelectorAll('a[href]')) {
     const kind = mediaKind(link.getAttribute('href'), location.protocol.startsWith('http'));
@@ -149,11 +150,28 @@ async function render({ page, frame }) {
   const holder = document.createElement('div');
   holder.append(body);
   const styles = css.map((s) => `<style>${s.replace(/<\/style/gi, '<\\/style')}</style>`).join('');
-  frame.srcdoc = `<!doctype html><meta charset="utf-8">
+  // `data-theme` is how some stylesheets (Pico) pick their colors.
+  frame.srcdoc = `<!doctype html><html data-theme="${dark() ? 'dark' : 'light'}"><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="script-src 'none'">
 <style>mark[data-find] { background: #ffe066; color: #000; } mark[data-current] { background: #ff922b; }
 img, video, iframe { max-width: 100%; } video, audio, iframe { display: block; margin: 8px 0; }
 iframe { width: 100%; aspect-ratio: 16/9; border: 0; }</style>${styles}<body>${holder.innerHTML}</body>`;
+}
+
+// Shows where a link goes, as browsers do at the bottom of the window.
+function showLink(url) {
+  $('link-hint').textContent = url;
+  $('link-hint').hidden = !url;
+}
+
+function hintLinks(doc) {
+  const linkOf = (node) => node?.closest?.('a[href]');
+  const enter = (event) => { const link = linkOf(event.target); if (link) showLink(link.getAttribute('href')); };
+  const leave = (event) => { if (linkOf(event.target) && linkOf(event.target) !== linkOf(event.relatedTarget)) showLink(''); };
+  doc.addEventListener('mouseover', enter);
+  doc.addEventListener('mouseout', leave);
+  doc.addEventListener('focusin', enter);
+  doc.addEventListener('focusout', leave);
 }
 
 // Links stay inside the app: each one goes through Blood.
@@ -162,6 +180,7 @@ function wireFrame(owner) {
   if (!doc?.body) return;
   // Keys pressed inside the page do not reach the outer document.
   doc.addEventListener('keydown', onKey);
+  hintLinks(doc);
   if (owner === tab) {
     marks = [];
     if (!$('findbar').hidden) search();
@@ -312,6 +331,15 @@ $('clear-history').addEventListener('click', () => {
   renderHistory();
 });
 
+// Fills a select with preset names; `custom` is offered for values typed by hand.
+function fillPresets(select, presets, chosen, custom) {
+  select.replaceChildren(...presets.map((p, i) => new Option(p.name, i)));
+  if (custom) select.append(new Option(t('custom'), ''));
+  select.value = chosen < 0 ? '' : String(chosen);
+}
+
+const styleIndex = (light, dark) => STYLES.findIndex((s) => s.light === light && s.dark === dark);
+
 function addRule(rule = {}) {
   const node = $('rule').content.firstElementChild.cloneNode(true);
   for (const field of node.querySelectorAll('[name]')) {
@@ -319,6 +347,15 @@ function addRule(rule = {}) {
     else field.value = rule[field.name] ?? '';
   }
   for (const label of node.querySelectorAll('[data-i18n]')) label.textContent = t(label.dataset.i18n);
+  const preset = node.querySelector('[data-preset]');
+  const [light, dark_] = ['css_light', 'css_dark'].map((name) => node.querySelector(`[name="${name}"]`));
+  // The bundled stylesheet is what an empty rule already gives.
+  const styles = STYLES.slice(1);
+  fillPresets(preset, styles, styles.findIndex((s) => s.light === light.value && s.dark === dark_.value), true);
+  preset.addEventListener('change', () => {
+    const chosen = styles[preset.value || -1];
+    if (chosen) [light.value, dark_.value] = [chosen.light, chosen.dark];
+  });
   // Icon buttons: the name is set here, since `data-i18n` would replace the icon with text.
   for (const [act, key] of [['up', 'move_up'], ['down', 'move_down']]) {
     const button = node.querySelector(`[data-act="${act}"]`);
@@ -340,6 +377,8 @@ $('rules').addEventListener('click', (event) => {
 
 function fillSettings() {
   $('search').value = data.search;
+  fillPresets($('engine'), SEARCH_ENGINES, SEARCH_ENGINES.findIndex((e) => e.url === data.search), true);
+  fillPresets($('page-style'), STYLES, styleIndex(data.style_light, data.style_dark), styleIndex(data.style_light, data.style_dark) < 0);
   $('language').value = data.language;
   $('keep-history').checked = !data.disable_history;
   $('keep-cache').checked = !data.disable_cache;
@@ -380,9 +419,16 @@ $('settings').addEventListener('click', () => {
 $('clear-cache').addEventListener('click', () => {
   invoke('clear_cache').then(() => status(t('cache_cleared')), fail);
 });
+$('engine').addEventListener('change', () => {
+  const chosen = SEARCH_ENGINES[$('engine').value || -1];
+  if (chosen) $('search').value = chosen.url;
+  else $('search').focus();
+});
 $('add-rule').addEventListener('click', () => addRule());
 $('save-config').addEventListener('click', async () => {
   data.search = $('search').value.trim();
+  const chosenStyle = STYLES[$('page-style').value || -1]; // none: keep the imported custom one
+  if (chosenStyle) [data.style_light, data.style_dark] = [chosenStyle.light, chosenStyle.dark];
   data.language = $('language').value;
   data.disable_history = !$('keep-history').checked;
   data.disable_cache = !$('keep-cache').checked;
@@ -498,6 +544,7 @@ $('download').addEventListener('change', async () => {
   }
 });
 
+hintLinks(document); // favorites and history
 newTab();
 applyLanguage();
 invoke('load_history').then(
