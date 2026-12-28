@@ -14,7 +14,13 @@ for (const node of [document.getElementById('settings-view').content, document.q
   configDoc.body.append(configDoc.importNode(node, true));
 }
 
-const $ = (id) => document.getElementById(id) ?? configDoc.getElementById(id);
+const $ = (id) => document.getElementById(id) || configDoc.getElementById(id);
+// The scripts stay within ES2015, so that older webviews can run them (ui/scripts.test.js checks it).
+const closest = (node, selector) => (node && node.closest ? node.closest(selector) : null);
+function setChildren(node, children) {
+  node.textContent = '';
+  for (const child of children) node.appendChild(child);
+}
 
 const md = window.markdownit({ html: false, linkify: true });
 
@@ -82,16 +88,16 @@ function applyLanguage() {
 
 let loadError = ''; // if the file is unreadable, nothing is written over it
 
-const persist = async () => {
+const persist = () => {
   if (loadError) {
     fail(loadError);
-    return false;
+    return Promise.resolve(false);
   }
-  try {
-    await invoke('save', { data });
-    return true;
-  } catch (e) {
-    fail(e);
-    return false;
-  }
+  return invoke('save', { data }).then(
+    () => true,
+    (error) => {
+      fail(error);
+      return false;
+    }
+  );
 };

@@ -101,7 +101,7 @@ invoke('load_history').then(
   (e) => {
     historyError = String(e);
     fail(e);
-  },
+  }
 );
 
 invoke('load').then(
@@ -115,5 +115,5 @@ invoke('load').then(
     loadError = String(e);
     tab.status = translate(lang, loadError);
     refresh();
-  },
+  }
 );

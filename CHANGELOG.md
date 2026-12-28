@@ -15,6 +15,7 @@ The version number lives in `package.json`, `core/Cargo.toml`, `src-tauri/Cargo.
 - `mise run format`, `.editorconfig` and `.gitattributes`
 
 ### Changed
+- All the JavaScript stays within ES2015, for older webviews, and the app scripts are split by subject
 - Blood Browser v0.1.12
 - The toolbar and the app screens take the colors of the stylesheet in use
 - `mise run build:windows` also works outside Windows, through GitHub Actions

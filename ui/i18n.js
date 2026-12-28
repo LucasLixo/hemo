@@ -290,7 +290,7 @@ function resolveLanguage(chosen, preferred = []) {
 // Accepts `key` or `key|detail`; unknown text (such as Blood's own errors) is kept.
 function translate(language, message) {
   const [key, ...detail] = String(message).split('|');
-  const text = MESSAGES[language]?.[key] ?? MESSAGES.en[key];
+  const text = (MESSAGES[language] || MESSAGES.en)[key] || MESSAGES.en[key];
   if (!text) return String(message);
   return detail.length ? `${text}: ${detail.join('|')}` : text;
 }

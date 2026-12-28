@@ -1,10 +1,9 @@
 // Tabs, their names and which view is shown.
 // The main heading names the page; section headings often come before it in menus.
-const titleOf = (page) =>
-  (page.markdown.match(/^# +(.+)$/m) ?? page.markdown.match(/^#{2,3} +(.+)$/m))?.[1].replace(
-    /\[([^\]]*)\]\([^)]*\)/g,
-    '$1',
-  ) || new URL(page.url).hostname;
+const titleOf = (page) => {
+  const heading = page.markdown.match(/^# +(.+)$/m) || page.markdown.match(/^#{2,3} +(.+)$/m);
+  return (heading && heading[1].replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')) || new URL(page.url).hostname;
+};
 
 // A tab is named after what it shows: a screen of the app, or its page.
 function tabTitle(each) {
@@ -19,7 +18,7 @@ function renderTabs() {
     item.className = each === tab ? 'tab active' : 'tab';
     const name = Object.assign(document.createElement('button'), {
       textContent: tabTitle(each),
-      title: each === tab && panel ? '' : (each.page?.url ?? ''),
+      title: each === tab && panel ? '' : each.page ? each.page.url : '',
     });
     name.addEventListener('click', () => select(each));
     const close = iconButton('close', t('close_tab'));
@@ -29,8 +28,9 @@ function renderTabs() {
   });
   const add = iconButton('add', t('new_tab'), 'new');
   add.addEventListener('click', () => newTab());
-  $('tabs').replaceChildren(...items, add);
-  $('tabs').querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  setChildren($('tabs'), items.concat(add));
+  const active = $('tabs').querySelector('.active');
+  if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 // Brings the toolbar and the visible view in line with the active tab.

@@ -8,7 +8,7 @@ function playerPage(input) {
 
 // `move` is 'back' or 'forward' when walking the history of the tab, or 'reload'.
 // `reload` asks for a fresh copy instead of the cached page.
-async function open(input, move, target = tab, reload = false) {
+function open(input, move, target = tab, reload = false) {
   const current = ++target.request;
   const setStatus = (text) => {
     target.status = text;
@@ -16,29 +16,30 @@ async function open(input, move, target = tab, reload = false) {
   };
   setStatus(t('loading'));
   $('address').blur(); // closes the on-screen keyboard
-  try {
-    const result = playerPage(input) ?? (await invoke('open_page', { input, reload }));
-    if (current !== target.request) return; // a newer request took over
-    if (move === 'back') {
-      target.back.pop();
-      if (target.page) target.forward.push(target.page.url);
-    } else {
-      if (move === 'forward') target.forward.pop();
-      else if (move !== 'reload') target.forward = [];
-      if (target.page && move !== 'reload') target.back.push(target.page.url);
-    }
-    target.page = result;
-    target.status = result.warnings.map((w) => translate(lang, w)).join('\n');
-    if (target === tab) {
-      closeFind();
-      panel = '';
-    }
-    if (!move) record(result);
-    refresh();
-    await render(target);
-  } catch (error) {
-    if (current === target.request) setStatus(translate(lang, String(error)));
-  }
+  return new Promise((resolve) => resolve(playerPage(input) || invoke('open_page', { input, reload })))
+    .then((result) => {
+      if (current !== target.request) return undefined; // a newer request took over
+      if (move === 'back') {
+        target.back.pop();
+        if (target.page) target.forward.push(target.page.url);
+      } else {
+        if (move === 'forward') target.forward.pop();
+        else if (move !== 'reload') target.forward = [];
+        if (target.page && move !== 'reload') target.back.push(target.page.url);
+      }
+      target.page = result;
+      target.status = result.warnings.map((w) => translate(lang, w)).join('\n');
+      if (target === tab) {
+        closeFind();
+        panel = '';
+      }
+      if (!move) record(result);
+      refresh();
+      return render(target);
+    })
+    .catch((error) => {
+      if (current === target.request) setStatus(translate(lang, String(error)));
+    });
 }
 
 // Going back to the start screen keeps the page ahead; the home button keeps it behind.
@@ -62,12 +63,12 @@ function goBack() {
   if (panel) {
     panel = '';
     refresh();
-  } else if (tab.back.length) open(tab.back.at(-1), 'back');
+  } else if (tab.back.length) open(tab.back[tab.back.length - 1], 'back');
   else if (tab.page) home(true);
 }
 
 function goForward() {
-  if (tab.forward.length) open(tab.forward.at(-1), 'forward');
+  if (tab.forward.length) open(tab.forward[tab.forward.length - 1], 'forward');
 }
 
 // Back and forward buttons on the side of a mouse.
@@ -99,24 +100,27 @@ function onSystemBack() {
 function syncBackListener() {
   if (!onAndroid) return;
   backQueue = backQueue
-    .then(async () => {
+    .then(() => {
       const wanted = !$('menu').hidden || !$('findbar').hidden || !$('back').disabled;
-      if (wanted && !backListener) backListener = await window.__TAURI__.app.onBackButtonPress(onSystemBack);
-      else if (!wanted && backListener) {
+      if (wanted && !backListener) {
+        return window.__TAURI__.app.onBackButtonPress(onSystemBack).then((listener) => {
+          backListener = listener;
+        });
+      }
+      if (!wanted && backListener) {
         const listener = backListener;
         backListener = null;
-        await listener.unregister();
+        return listener.unregister();
       }
+      return undefined;
     })
     .catch(fail);
 }
 
-async function download(url, format) {
+function download(url, format) {
   status(t('downloading'));
-  try {
-    const saved = await invoke('download', { url, format });
-    status(saved ? `${t('saved_at')} ${saved}` : ''); // empty when the save dialog is cancelled
-  } catch (error) {
-    fail(error);
-  }
+  return invoke('download', { url, format }).then(
+    (saved) => status(saved ? `${t('saved_at')} ${saved}` : ''), // empty when the save dialog is cancelled
+    fail
+  );
 }

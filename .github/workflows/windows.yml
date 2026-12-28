@@ -46,7 +46,7 @@ jobs:
           Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" |
             Where-Object CommandLine -notmatch '--type=' | ForEach-Object CommandLine
           Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object LocalPort -eq 9333
-          mise x node@24.24.0 -- node scripts/smoke.mjs
+          mise x node@24.24.0 -- node scripts/smoke.js
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Stop-Process -Id $app.Id -Force
       # Kept even when the check fails, to diagnose it.

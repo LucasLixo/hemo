@@ -8,8 +8,9 @@ function closeMenu() {
 
 function openMenu(items, x, y) {
   const menu = $('menu');
-  menu.replaceChildren(
-    ...items.map(([label, act, disabled]) => {
+  setChildren(
+    menu,
+    items.map(([label, act, disabled]) => {
       const button = Object.assign(document.createElement('button'), { textContent: t(label), disabled: !!disabled });
       button.setAttribute('role', 'menuitem');
       button.addEventListener('click', () => {
@@ -17,23 +18,19 @@ function openMenu(items, x, y) {
         act();
       });
       return button;
-    }),
+    })
   );
   menu.hidden = false;
   // Kept inside the window.
   menu.style.left = `${Math.max(4, Math.min(x, innerWidth - menu.offsetWidth - 4))}px`;
   menu.style.top = `${Math.max(4, Math.min(y, innerHeight - menu.offsetHeight - 4))}px`;
-  if (!onAndroid) menu.querySelector('button:not(:disabled)')?.focus(); // for the keyboard
+  const first = onAndroid ? null : menu.querySelector('button:not(:disabled)');
+  if (first) first.focus(); // for the keyboard
   syncBackListener();
 }
 
-async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    status(t('copied'));
-  } catch (error) {
-    fail(error);
-  }
+function copyText(text) {
+  return new Promise((resolve) => resolve(navigator.clipboard.writeText(text))).then(() => status(t('copied')), fail);
 }
 
 function linkItems(url, text, owner) {
@@ -56,29 +53,24 @@ const pageItems = () => [
 
 function onContextMenu(event, owner) {
   const doc = event.target.ownerDocument;
-  const link = event.target.closest?.('a[href]');
-  const href = link?.getAttribute('href');
+  const link = closest(event.target, 'a[href]');
+  const href = link && link.getAttribute('href');
   let items;
   if (link && /^https?:/i.test(href)) items = linkItems(href, link.textContent.trim(), owner);
   // Elsewhere the system menu stays where it is needed: to copy, paste or select text.
-  else if (
-    !onAndroid &&
-    tab.page &&
-    !panel &&
-    !event.target.closest?.('input, textarea') &&
-    !String(doc.getSelection())
-  )
+  else if (!onAndroid && tab.page && !panel && !closest(event.target, 'input, textarea') && !String(doc.getSelection()))
     items = pageItems();
   else return;
   event.preventDefault();
   // Inside a frame, the pointer is counted from the corner of the frame.
-  const offset = doc.defaultView.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
+  const frame = doc.defaultView.frameElement;
+  const offset = frame ? frame.getBoundingClientRect() : { left: 0, top: 0 };
   openMenu(items, event.clientX + offset.left, event.clientY + offset.top);
 }
 
 // Also closes the menu when the press lands elsewhere.
 function handleMenus(doc, owner) {
-  doc.addEventListener('contextmenu', (event) => onContextMenu(event, owner ?? tab));
+  doc.addEventListener('contextmenu', (event) => onContextMenu(event, owner || tab));
   doc.addEventListener('pointerdown', (event) => {
     if (!$('menu').contains(event.target)) closeMenu();
   });

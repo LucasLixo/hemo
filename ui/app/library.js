@@ -5,8 +5,9 @@ function updateStar() {
 }
 
 function renderFavorites() {
-  $('favorites').replaceChildren(
-    ...data.favorites.map((favorite) => {
+  setChildren(
+    $('favorites'),
+    data.favorites.map((favorite) => {
       const item = document.createElement('li');
       const link = Object.assign(document.createElement('a'), { href: favorite.url, textContent: favorite.title });
       link.addEventListener('click', (e) => {
@@ -21,7 +22,7 @@ function renderFavorites() {
       });
       item.append(link, remove);
       return item;
-    }),
+    })
   );
   $('empty').hidden = data.favorites.length > 0;
 }
@@ -38,7 +39,7 @@ function saveHistory() {
 function record(page) {
   if (data.disable_history || historyError) return;
   // Reloading a page moves it to the top instead of repeating it.
-  if (visits[0]?.url === page.url) visits.shift();
+  if (visits[0] && visits[0].url === page.url) visits.shift();
   visits.unshift({ title: titleOf(page), url: page.url, time: Date.now() });
   visits.length = Math.min(visits.length, HISTORY_LIMIT);
   saveHistory();
@@ -46,8 +47,9 @@ function record(page) {
 }
 
 function renderHistory() {
-  $('visits').replaceChildren(
-    ...visits.map((visit) => {
+  setChildren(
+    $('visits'),
+    visits.map((visit) => {
       const item = document.createElement('li');
       const link = Object.assign(document.createElement('a'), { href: visit.url });
       const detail = document.createElement('small');
@@ -66,7 +68,7 @@ function renderHistory() {
       });
       item.append(link, remove);
       return item;
-    }),
+    })
   );
   $('no-visits').hidden = visits.length > 0;
   $('clear-history').hidden = !visits.length;

@@ -1,8 +1,19 @@
 // Turns the Markdown of a page into its document and wires its links.
-async function render(target) {
-  const { page, frame } = target;
+function render(target) {
+  const { page } = target;
   const sheets = dark() ? page.css_dark : page.css_light;
-  const css = (sheets.length ? sheets : [await defaultCss()]).map((s) => forceScheme(s, dark()));
+  const chosen = sheets.length ? Promise.resolve(sheets) : defaultCss().then((css) => [css]);
+  return chosen.then((css) =>
+    draw(
+      target,
+      page,
+      css.map((s) => forceScheme(s, dark()))
+    )
+  );
+}
+
+function draw(target, page, css) {
+  const { frame } = target;
   const body = DOMPurify.sanitize(md.render(page.markdown), { RETURN_DOM_FRAGMENT: true });
   for (const link of body.querySelectorAll('a[href]')) {
     const kind = mediaKind(link.getAttribute('href'), location.protocol.startsWith('http'));
@@ -41,7 +52,7 @@ function showLink(url) {
 }
 
 function hintLinks(doc) {
-  const linkOf = (node) => node?.closest?.('a[href]');
+  const linkOf = (node) => closest(node, 'a[href]');
   const enter = (event) => {
     const link = linkOf(event.target);
     if (link) showLink(link.getAttribute('href'));
@@ -58,7 +69,7 @@ function hintLinks(doc) {
 // Links stay inside the app: each one goes through Blood.
 function wireFrame(owner) {
   const doc = owner.frame.contentDocument;
-  if (!doc?.body) return;
+  if (!doc || !doc.body) return;
   // Keys pressed inside the page do not reach the outer document.
   doc.addEventListener('keydown', onKey);
   hintLinks(doc);
@@ -70,7 +81,7 @@ function wireFrame(owner) {
     if (!$('findbar').hidden) search();
   }
   const follow = (event) => {
-    const link = event.target.closest?.('a[href]');
+    const link = closest(event.target, 'a[href]');
     if (!link) return;
     event.preventDefault();
     const href = link.getAttribute('href');

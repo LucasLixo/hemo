@@ -1,7 +1,10 @@
 // The settings screen: presets, rules and backup.
 // Fills a select with preset names; `custom` is offered for values typed by hand.
 function fillPresets(select, presets, chosen, custom) {
-  select.replaceChildren(...presets.map((p, i) => new Option(p.name, i)));
+  setChildren(
+    select,
+    presets.map((p, i) => new Option(p.name, i))
+  );
   if (custom) select.append(new Option(t('custom'), ''));
   select.value = chosen < 0 ? '' : String(chosen);
 }
@@ -17,7 +20,7 @@ function addRule(rule = {}, open = false) {
   const node = configDoc.importNode($('rule').content.firstElementChild, true);
   for (const field of node.querySelectorAll('[name]')) {
     if (field.type === 'checkbox') field.checked = !!rule[field.name];
-    else field.value = rule[field.name] ?? '';
+    else field.value = rule[field.name] || '';
   }
   for (const label of node.querySelectorAll('[data-i18n]')) label.textContent = t(label.dataset.i18n);
   node.open = open;
@@ -33,7 +36,7 @@ function addRule(rule = {}, open = false) {
     preset,
     RULE_STYLES,
     RULE_STYLES.findIndex((s) => s.light === light.value && s.dark === dark_.value),
-    true,
+    true
   );
   preset.addEventListener('change', () => {
     const chosen = RULE_STYLES[preset.value || -1];
@@ -52,13 +55,14 @@ function addRule(rule = {}, open = false) {
 }
 
 $('rules').addEventListener('click', (event) => {
-  const act = event.target.closest('[data-act]')?.dataset.act;
+  const button = closest(event.target, '[data-act]');
+  const act = button && button.dataset.act;
   if (!act) return;
   event.preventDefault();
   const box = event.target.closest('.rule');
   if (act === 'remove') box.remove();
-  if (act === 'up') box.previousElementSibling?.before(box);
-  if (act === 'down') box.nextElementSibling?.after(box);
+  if (act === 'up' && box.previousElementSibling) box.previousElementSibling.before(box);
+  if (act === 'down' && box.nextElementSibling) box.nextElementSibling.after(box);
 });
 
 function fillSettings() {
@@ -68,44 +72,39 @@ function fillSettings() {
     $('engine'),
     SEARCH_ENGINES,
     SEARCH_ENGINES.findIndex((e) => e.url === engine),
-    true,
+    true
   );
   fillPresets(
     $('page-style'),
     STYLES,
     styleIndex(data.style_light, data.style_dark),
-    styleIndex(data.style_light, data.style_dark) < 0,
+    styleIndex(data.style_light, data.style_dark) < 0
   );
   $('language').value = data.language;
   $('keep-history').checked = !data.disable_history;
   $('keep-cache').checked = !data.disable_cache;
   $('cache-mb').value = data.cache_mb || 50;
-  $('rules').replaceChildren();
+  $('rules').textContent = '';
   data.rules.forEach((rule) => addRule(rule));
   showCustomSearch();
 }
 
-$('export').addEventListener('click', async () => {
-  try {
-    if (await invoke('export_settings')) status(t('exported'));
-  } catch (error) {
-    fail(error);
-  }
+$('export').addEventListener('click', () => {
+  invoke('export_settings').then((exported) => exported && status(t('exported')), fail);
 });
 
-$('import').addEventListener('click', async () => {
-  try {
-    const imported = await invoke('import_settings');
-    if (!imported) return;
-    data = imported;
-    loadError = ''; // a good file replaces an unreadable one
-    applyLanguage();
-    applyTheme();
-    fillSettings();
-    status(t('imported'));
-  } catch (error) {
-    fail(error);
-  }
+$('import').addEventListener('click', () => {
+  invoke('import_settings')
+    .then((imported) => {
+      if (!imported) return;
+      data = imported;
+      loadError = ''; // a good file replaces an unreadable one
+      applyLanguage();
+      applyTheme();
+      fillSettings();
+      status(t('imported'));
+    })
+    .catch(fail);
 });
 
 $('settings').addEventListener('click', () => {
@@ -128,7 +127,7 @@ $('engine').addEventListener('change', () => {
 
 $('add-rule').addEventListener('click', () => addRule({}, true));
 
-$('save-config').addEventListener('click', async () => {
+$('save-config').addEventListener('click', () => {
   data.search = $('search').value.trim();
   const chosenStyle = STYLES[$('page-style').value || -1]; // none: keep the imported custom one
   if (chosenStyle) [data.style_light, data.style_dark] = [chosenStyle.light, chosenStyle.dark];
@@ -137,16 +136,17 @@ $('save-config').addEventListener('click', async () => {
   data.disable_cache = !$('keep-cache').checked;
   // A whole number from 1 to 1024; anything else is the default.
   data.cache_mb = Math.min(Math.max(Math.trunc(Number($('cache-mb').value)) || 0, 0), 1024);
-  data.rules = [...$('rules').children]
-    .map((box) =>
-      Object.fromEntries(
-        [...box.querySelectorAll('[name]')].map((f) => [f.name, f.type === 'checkbox' ? f.checked : f.value.trim()]),
-      ),
-    )
+  data.rules = Array.from($('rules').children)
+    .map((box) => {
+      const rule = {};
+      for (const f of box.querySelectorAll('[name]')) rule[f.name] = f.type === 'checkbox' ? f.checked : f.value.trim();
+      return rule;
+    })
     .filter((rule) => rule.pattern);
-  if (await persist()) {
+  persist().then((saved) => {
+    if (!saved) return;
     applyLanguage();
     styleSettings();
     status(t('saved'));
-  }
+  });
 });

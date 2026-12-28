@@ -26,12 +26,12 @@ run = ["cargo fmt --all", "npm ci", "prettier --write .", "shfmt -w scripts"]
 [tasks.update]
 description = "Update Blood Browser, Rust, Node, npm packages and crates"
 tools = { rust = "{{vars.rust}}", node = "{{vars.node}}" }
-run = "node scripts/update.mjs"
+run = "node scripts/update.js"
 
 [tasks.test]
 description = "Rule and UI tests"
 tools = { rust = "{{vars.rust}}", node = "{{vars.node}}" }
-run = ["cargo test -p hemo-core", "node --test ui/*.test.js"]
+run = ["cargo test -p hemo-core", "npm ci", "node --test ui/*.test.js"]
 
 [tasks.dev]
 description = "Run the app in development mode"

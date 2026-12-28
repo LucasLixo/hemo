@@ -4,7 +4,7 @@ function mediaKind(href, web = true) {
   let url;
   try {
     url = new URL(href);
-  } catch {
+  } catch (error) {
     return null;
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
