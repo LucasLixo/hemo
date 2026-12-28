@@ -10,11 +10,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { submodules: true }
-      # mise-action unpacks with unzip, which Windows runners only have inside Git.
-      - run: Add-Content $env:GITHUB_PATH 'C:\Program Files\Git\usr\bin'
+      # Installed by hand: jdx/mise-action needs an `unzip` the runner does not have.
+      - name: Install mise
         shell: pwsh
-      - uses: jdx/mise-action@v2
-        with: { install: false }
+        env:
+          MISE: v2026.12.20
+        run: |
+          Invoke-WebRequest "https://github.com/jdx/mise/releases/download/$env:MISE/mise-$env:MISE-windows-x64.zip" -OutFile mise.zip
+          Expand-Archive mise.zip "$env:RUNNER_TEMP\mise-install"
+          Add-Content $env:GITHUB_PATH "$env:RUNNER_TEMP\mise-install\mise\bin"
+          Remove-Item mise.zip
       - run: mise trust && mise run build:windows
       - name: No dependency on the Visual C++ runtime
         shell: pwsh
