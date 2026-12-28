@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hemo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <button id="back" title="Voltar" aria-label="Voltar">←</button>
+    <button id="home" title="Início" aria-label="Início">⌂</button>
+    <form id="bar"><input id="address" placeholder="Endereço ou busca" autocomplete="off" spellcheck="false"></form>
+    <button id="star" title="Salvar nos favoritos" aria-label="Favoritar">☆</button>
+    <select id="download" title="Baixar" aria-label="Baixar">
+      <option value="">⤓</option><option value="md">.md</option><option value="html">.html</option>
+      <option value="txt">.txt</option><option value="pdf">.pdf</option><option value="png">.png</option>
+    </select>
+    <button id="theme" title="Tema claro/escuro" aria-label="Tema">◐</button>
+    <button id="settings" title="Regras por site" aria-label="Configurações">⚙</button>
+  </header>
+  <p id="status" role="status"></p>
+  <main>
+    <section id="start">
+      <h1>Favoritos</h1>
+      <ul id="favorites"></ul>
+      <p id="empty">Abra uma página e clique em ☆ para salvá-la aqui.</p>
+    </section>
+    <iframe id="page" title="Página em Markdown" hidden></iframe>
+    <section id="config" hidden>
+      <h1>Configurações</h1>
+      <label>Buscador (%s é o texto) <input id="search" placeholder="https://html.duckduckgo.com/html/?q=%s"></label>
+      <h2>Regras por site</h2>
+      <p>Aplicadas de cima para baixo; a de baixo vence. Padrões: <code>*</code>, <code>*.google.*/</code> ou <code>regex:...</code></p>
+      <p>Com headers além de Accept, Accept-Language e DNT, o app baixa a página ele mesmo: os scripts dela não recebem os headers, para não vazarem a outros domínios.</p>
+      <p>No Flatpak, um CSS em arquivo precisa estar na pasta Downloads.</p>
+      <div id="rules"></div>
+      <button id="add-rule">Nova regra</button>
+      <button id="save-config">Salvar</button>
+    </section>
+  </main>
+  <template id="rule">
+    <fieldset>
+      <label>Padrão do site <input name="pattern" placeholder="*"></label>
+      <label>Headers (Nome: valor) <textarea name="headers"></textarea></label>
+      <label>Cookies (nome=valor) <textarea name="cookies"></textarea></label>
+      <label>Parâmetros de URL (nome=valor) <textarea name="params"></textarea></label>
+      <label>User-Agent <input name="user_agent"></label>
+      <label>CSS claro (URL ou arquivo) <input name="css_light"></label>
+      <label>CSS escuro (URL ou arquivo) <input name="css_dark"></label>
+      <label class="check"><input type="checkbox" name="css_replace"> Substituir o CSS das regras acima</label>
+      <button data-act="up">↑</button> <button data-act="down">↓</button> <button data-act="remove">Excluir</button>
+    </fieldset>
+  </template>
+  <script src="vendor/markdown-it.min.js"></script>
+  <script src="vendor/purify.min.js"></script>
+  <script src="media.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

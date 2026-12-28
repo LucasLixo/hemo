@@ -1,0 +1,231 @@
+//! Per-site rules, URL normalization and Blood Browser arguments.
+use regex::Regex;
+use serde::{Deserialize, Serialize};
+use url::Url;
+
+pub const SEARCH: &str = "https://html.duckduckgo.com/html/?q=%s";
+
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Rule {
+    /// Wildcard (`*.google.*/`, `*`) or `regex:...`.
+    pub pattern: String,
+    /// One header per line: `Name: value`.
+    pub headers: String,
+    /// One cookie per line: `name=value`.
+    pub cookies: String,
+    /// One URL parameter per line: `name=value`.
+    pub params: String,
+    pub user_agent: String,
+    pub css_light: String,
+    pub css_dark: String,
+    /// Drops the CSS of earlier rules.
+    pub css_replace: bool,
+}
+
+#[derive(Debug, Default, PartialEq, Serialize)]
+pub struct Effective {
+    pub url: String,
+    pub headers: Vec<(String, String)>,
+    pub cookies: Vec<(String, String)>,
+    pub user_agent: String,
+    pub css_light: Vec<String>,
+    pub css_dark: Vec<String>,
+}
+
+/// Accepts only http/https; text that is not an address becomes a search.
+pub fn normalize(input: &str, search: &str) -> Result<String, String> {
+    let text = input.trim();
+    if text.is_empty() {
+        return Err("Digite um endereço ou uma busca.".into());
+    }
+    let lower = text.to_ascii_lowercase();
+    if lower.starts_with("http://") || lower.starts_with("https://") {
+        return Url::parse(text).map(Into::into).map_err(|e| format!("Endereço inválido: {e}"));
+    }
+    if ["file:", "data:", "javascript:", "about:", "ftp:"].iter().any(|s| lower.starts_with(s)) {
+        return Err("Só são aceitos endereços http e https.".into());
+    }
+    let host = text.split(['/', '?', '#']).next().unwrap_or("");
+    let looks_like_host = !text.contains(char::is_whitespace)
+        && (host.contains('.') || host == "localhost" || host.starts_with("localhost:"));
+    if looks_like_host {
+        return Url::parse(&format!("https://{text}")).map(Into::into).map_err(|e| format!("Endereço inválido: {e}"));
+    }
+    let query: String = url::form_urlencoded::byte_serialize(text.as_bytes()).collect();
+    let template = if search.contains("%s") { search } else { SEARCH };
+    normalize(&template.replacen("%s", &query, 1), SEARCH)
+}
+
+fn glob(pattern: &str, text: &str) -> bool {
+    let body = regex::escape(pattern).replace(r"\*", ".*");
+    Regex::new(&format!("(?i)^{body}$")).is_ok_and(|r| r.is_match(text))
+}
+
+/// A wildcard with no path (or a trailing `/`) matches the host only; `*.x` also matches `x`.
+pub fn matches(pattern: &str, url: &Url) -> bool {
+    let pattern = pattern.trim();
+    if let Some(re) = pattern.strip_prefix("regex:") {
+        return Regex::new(re).is_ok_and(|r| r.is_match(url.as_str()));
+    }
+    if pattern == "*" {
+        return true;
+    }
+    let host = url.host_str().unwrap_or("");
+    let trimmed = pattern.strip_suffix('/').unwrap_or(pattern);
+    let text = if trimmed.contains('/') {
+        format!("{host}{}", &url[url::Position::BeforePath..])
+    } else {
+        host.to_string()
+    };
+    glob(trimmed, &text) || trimmed.strip_prefix("*.").is_some_and(|rest| glob(rest, &text))
+}
+
+fn pairs(block: &str, sep: char) -> impl Iterator<Item = (String, String)> + '_ {
+    block.lines().filter_map(move |l| {
+        let (k, v) = l.split_once(sep)?;
+        let k = k.trim();
+        (!k.is_empty()).then(|| (k.to_string(), v.trim().to_string()))
+    })
+}
+
+fn set(list: &mut Vec<(String, String)>, key: String, value: String) {
+    list.retain(|(k, _)| !k.eq_ignore_ascii_case(&key));
+    list.push((key, value));
+}
+
+/// Applies the rules in list order: the lower one wins.
+pub fn apply(rules: &[Rule], url: &str) -> Result<Effective, String> {
+    let original = Url::parse(url).map_err(|e| format!("Endereço inválido: {e}"))?;
+    let mut target = original.clone();
+    let mut out = Effective::default();
+    let mut params: Vec<(String, String)> = Vec::new();
+    for rule in rules.iter().filter(|r| matches(&r.pattern, &original)) {
+        pairs(&rule.headers, ':').for_each(|(k, v)| set(&mut out.headers, k, v));
+        pairs(&rule.cookies, '=').for_each(|(k, v)| set(&mut out.cookies, k, v));
+        pairs(&rule.params, '=').for_each(|(k, v)| set(&mut params, k, v));
+        if !rule.user_agent.trim().is_empty() {
+            out.user_agent = rule.user_agent.trim().to_string();
+        }
+        if rule.css_replace {
+            out.css_light.clear();
+            out.css_dark.clear();
+        }
+        let (light, dark) = (rule.css_light.trim(), rule.css_dark.trim());
+        // A single stylesheet serves both themes.
+        for (list, css) in [(&mut out.css_light, if light.is_empty() { dark } else { light }),
+                            (&mut out.css_dark, if dark.is_empty() { light } else { dark })] {
+            if !css.is_empty() {
+                list.push(css.to_string());
+            }
+        }
+    }
+    if !params.is_empty() {
+        let kept: Vec<(String, String)> = target
+            .query_pairs()
+            .filter(|(k, _)| !params.iter().any(|(p, _)| p == k))
+            .map(|(k, v)| (k.into_owned(), v.into_owned()))
+            .collect();
+        target.query_pairs_mut().clear().extend_pairs(kept).extend_pairs(params);
+    }
+    out.url = target.into();
+    Ok(out)
+}
+
+/// Blood forwards headers to other domains (scripts, redirects and meta refresh).
+/// Only these may be given to it; with any other, the app fetches the page itself.
+pub fn is_protected(eff: &Effective) -> bool {
+    eff.headers.iter().any(|(k, _)| !["accept", "accept-language", "dnt"].contains(&k.to_ascii_lowercase().as_str()))
+}
+
+/// With `file` (page already fetched by the app), Blood gets no headers or cookies.
+/// Arguments are always a list and never go through a shell.
+pub fn blood_args(command: &str, eff: &Effective, file: Option<&str>) -> Result<Vec<String>, String> {
+    let target = file.map_or_else(|| eff.url.clone(), str::to_string);
+    let mut args = vec![command.to_string(), target, "--timeout-ms".into(), "30000".into()];
+    let mut push = |flag: &str, value: String| {
+        if value.contains(['\r', '\n', '\0']) {
+            return Err(format!("Valor com quebra de linha em {flag}."));
+        }
+        args.push(flag.to_string());
+        args.push(value);
+        Ok(())
+    };
+    let none = Vec::new();
+    let (headers, cookies) = if file.is_some() { (&none, &none) } else { (&eff.headers, &eff.cookies) };
+    for (k, v) in headers {
+        push("-H", format!("{k}: {v}"))?;
+    }
+    for (k, v) in cookies {
+        push("-b", format!("{k}={v}"))?;
+    }
+    if !eff.user_agent.is_empty() {
+        push("-A", eff.user_agent.clone())?;
+    }
+    Ok(args)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rule(pattern: &str) -> Rule {
+        Rule { pattern: pattern.into(), ..Rule::default() }
+    }
+
+    #[test]
+    fn normalizes_input() {
+        assert_eq!(normalize("example.com/a", SEARCH).unwrap(), "https://example.com/a");
+        assert_eq!(normalize("HTTP://example.com", SEARCH).unwrap(), "http://example.com/");
+        assert_eq!(normalize("black cat", SEARCH).unwrap(), "https://html.duckduckgo.com/html/?q=black+cat");
+        assert!(normalize("file:///etc/passwd", SEARCH).is_err());
+        assert!(normalize("javascript:alert(1)", SEARCH).is_err());
+    }
+
+    #[test]
+    fn wildcard_matches_host() {
+        let u = |s| Url::parse(s).unwrap();
+        assert!(matches("*.google.*/", &u("https://www.google.com.br/search?q=1")));
+        assert!(matches("*.google.*/", &u("https://google.com/")));
+        assert!(!matches("*.google.*/", &u("https://evil.com/?x=.google.com")));
+        assert!(!matches("*.google.*/", &u("https://notgoogle.com/")));
+        assert!(matches("example.com/docs*", &u("https://example.com/docs/a")));
+        assert!(matches("regex:^https://ex", &u("https://example.com/")));
+        assert!(!matches("regex:(", &u("https://example.com/")));
+    }
+
+    #[test]
+    fn later_rule_wins_and_css_stacks() {
+        let mut all = rule("*");
+        all.headers = "X-A: 1\nX-B: 1".into();
+        all.css_light = "water.css".into();
+        let mut site = rule("example.com");
+        site.headers = "x-a: 2".into();
+        site.params = "lang=pt".into();
+        site.css_light = "site.css".into();
+        let eff = apply(&[all.clone(), site.clone()], "https://example.com/?lang=en&q=1").unwrap();
+        assert_eq!(eff.url, "https://example.com/?q=1&lang=pt");
+        assert_eq!(eff.headers, vec![("X-B".into(), "1".into()), ("x-a".into(), "2".into())]);
+        assert_eq!(eff.css_light, ["water.css", "site.css"]);
+        assert_eq!(eff.css_dark, ["water.css", "site.css"]);
+        site.css_replace = true;
+        assert_eq!(apply(&[all, site], "https://example.com/").unwrap().css_light, ["site.css"]);
+    }
+
+    #[test]
+    fn protected_headers_never_reach_blood() {
+        let mut eff = Effective { url: "https://a.com/".into(), headers: vec![("Accept-Language".into(), "pt".into())], ..Effective::default() };
+        assert!(!is_protected(&eff));
+        eff.headers.push(("X-Api".into(), "abc".into()));
+        assert!(is_protected(&eff));
+        let args = blood_args("markdown", &eff, Some("file:///tmp/p.html")).unwrap();
+        assert_eq!(args[1], "file:///tmp/p.html");
+        assert!(!args.iter().any(|a| a == "-H" || a.contains("abc")));
+    }
+
+    #[test]
+    fn rejects_header_injection() {
+        let eff = Effective { url: "https://a.com/".into(), headers: vec![("X".into(), "a\r\nY: b".into())], ..Effective::default() };
+        assert!(blood_args("markdown", &eff, None).is_err());
+    }
+}

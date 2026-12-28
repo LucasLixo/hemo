@@ -1,0 +1,7 @@
+node_modules/
+target/
+src-tauri/binaries/
+src-tauri/gen/
+ui/vendor/
+build/
+graphify-out/

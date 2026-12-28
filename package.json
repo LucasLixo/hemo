@@ -1,0 +1,7 @@
+{
+  "name": "hemo",
+  "private": true,
+  "version": "0.1.0",
+  "devDependencies": { "@tauri-apps/cli": "2.13.1" },
+  "dependencies": { "dompurify": "3.5.2", "markdown-it": "15.2.2", "water.css": "2.1.1" }
+}

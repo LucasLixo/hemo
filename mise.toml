@@ -1,0 +1,57 @@
+# Each task declares only the tools it uses; mise installs them on first run.
+[vars]
+rust = "1.100.1"
+node = "24.24.0"
+java = "openjdk-21.0.2"
+android_sdk = "24.0"
+blood = "0.0.21"
+
+[env]
+_.path = ["node_modules/.bin"]
+
+[tasks.setup]
+description = "Dependencies, Blood Browser and UI vendor files"
+tools = { node = "{{vars.node}}" }
+run = ["git submodule update --init", "npm ci", "scripts/fetch-blood.sh", "scripts/vendor-ui.sh"]
+run_windows = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup.ps1"
+
+[tasks.test]
+description = "Rule and UI tests"
+tools = { rust = "{{vars.rust}}", node = "{{vars.node}}" }
+run = ["cargo test -p hemo-core", "node --test ui/*.test.js"]
+
+[tasks.dev]
+description = "Run the app in development mode"
+depends = ["setup"]
+tools = { rust = "{{vars.rust}}", node = "{{vars.node}}" }
+run = "tauri dev"
+
+[tasks.build]
+description = "Desktop release binary"
+depends = ["setup"]
+tools = { rust = "{{vars.rust}}", node = "{{vars.node}}" }
+run = "tauri build --no-bundle"
+
+# Rust comes from the GNOME SDK extension; only setup needs Node.
+[tasks."build:flatpak"]
+description = "Build and install the Flatpak for the current user"
+depends = ["setup"]
+run = "scripts/build-flatpak.sh"
+
+[tasks."build:windows"]
+description = "Windows: portable .exe with Blood embedded (needs MSVC Build Tools)"
+depends = ["setup"]
+tools = { rust = "{{vars.rust}}", node = "{{vars.node}}" }
+run = "echo 'build:windows only runs on Windows' >&2; exit 1"
+run_windows = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows.ps1"
+
+[tasks."android:setup"]
+description = "Android platform, build-tools and NDK"
+tools = { java = "{{vars.java}}", android-sdk = "{{vars.android_sdk}}" }
+run = "scripts/android-setup.sh"
+
+[tasks."build:blood-android"]
+description = "Compile Blood Browser for android-arm64"
+depends = ["android:setup"]
+tools = { "github:anomalyco/blood" = "{{vars.blood}}", android-sdk = "{{vars.android_sdk}}" }
+run = "scripts/build-blood-android.sh"

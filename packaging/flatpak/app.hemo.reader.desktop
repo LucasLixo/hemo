@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Hemo
+Comment=Markdown web page reader
+Comment[pt_BR]=Leitor de páginas web em Markdown
+Exec=hemo
+Icon=app.hemo.reader
+Categories=Network;

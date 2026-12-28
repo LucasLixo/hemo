@@ -1,0 +1,29 @@
+# Windows counterpart of fetch-blood.sh and vendor-ui.sh.
+$ErrorActionPreference = 'Stop'
+Set-Location (Join-Path $PSScriptRoot '..')
+function Check { if ($LASTEXITCODE) { exit $LASTEXITCODE } }
+
+git submodule update --init; Check
+npm ci; Check
+
+$tag = 'v0.1.10'
+$asset = 'blood-browser-windows-x64.exe'
+$out = 'src-tauri/binaries/blood-browser-x86_64-pc-windows-msvc.exe'
+if (-not (Test-Path $out)) {
+    $base = "https://github.com/context-dot-dev/blood-browser/releases/download/$tag"
+    $tmp = New-Item -ItemType Directory (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid()))
+    try {
+        Invoke-WebRequest -UseBasicParsing "$base/$asset" -OutFile "$tmp/$asset"
+        Invoke-WebRequest -UseBasicParsing "$base/SHA256SUMS" -OutFile "$tmp/SHA256SUMS"
+        $hash = (Get-FileHash "$tmp/$asset" -Algorithm SHA256).Hash.ToLower()
+        if ((Get-Content "$tmp/SHA256SUMS") -notcontains "$hash  $asset") { throw 'Blood SHA256 mismatch' }
+        New-Item -ItemType Directory -Force src-tauri/binaries | Out-Null
+        Move-Item "$tmp/$asset" $out
+    } finally { Remove-Item -Recurse -Force $tmp }
+}
+
+New-Item -ItemType Directory -Force ui/vendor | Out-Null
+Copy-Item node_modules/markdown-it/dist/browser/markdown-it.umd.min.js ui/vendor/markdown-it.min.js
+Copy-Item node_modules/dompurify/dist/purify.min.js ui/vendor/
+Copy-Item node_modules/water.css/out/light.min.css ui/vendor/water-light.css
+Copy-Item node_modules/water.css/out/dark.min.css ui/vendor/water-dark.css

@@ -1,0 +1,32 @@
+id: app.hemo.reader
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+sdk-extensions: [org.freedesktop.Sdk.Extension.rust-stable]
+command: hemo
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  - --filesystem=xdg-download
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  build-args: [--share=network]
+  env:
+    CARGO_HOME: /run/build/hemo/cargo
+modules:
+  - name: hemo
+    buildsystem: simple
+    build-commands:
+      - cargo build --release -p hemo --features custom-protocol
+      - install -Dm755 target/release/hemo /app/bin/hemo
+      - install -Dm755 src-tauri/binaries/blood-browser-x86_64-unknown-linux-gnu /app/bin/blood-browser
+      - install -Dm644 packaging/flatpak/app.hemo.reader.desktop /app/share/applications/app.hemo.reader.desktop
+      - install -Dm644 src-tauri/icons/hemo.svg /app/share/icons/hicolor/scalable/apps/app.hemo.reader.svg
+    sources:
+      - type: dir
+        path: ../..
+        skip: [target, node_modules, build, vendor, .git, .flatpak-builder]
