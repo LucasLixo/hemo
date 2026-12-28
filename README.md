@@ -1,10 +1,14 @@
-<img src="src-tauri/icons/hemo.svg" alt="Hemo icon" width="96">
+<div align="center">
+
+<img src="docs/banner.png" alt="Hemo: the web, as Markdown" width="100%">
 
 # Hemo
 
 A Markdown web page reader: [Blood Browser](https://github.com/context-dot-dev/blood-browser) converts, Tauri displays.
 
 `markdown` `markdown-browser` `reader-mode` `tauri` `rust` `blood-browser` `linux` `flatpak` `android` `windows`
+
+</div>
 
 ## Supported platforms
 

@@ -13,6 +13,7 @@ The version number lives in `package.json`, `core/Cargo.toml`, `src-tauri/Cargo.
   favorite and download. Elsewhere on a page the desktop menu has back, forward, reload and find
 - The Android back gesture, Alt+Left/Right, the browser keys and the mouse side buttons walk the history
 - `mise run format`, `.editorconfig` and `.gitattributes`
+- A banner in the README, and screenshots of the new interface and settings
 
 ### Changed
 - All the JavaScript stays within ES2015, for older webviews, and the app scripts are split by subject
