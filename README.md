@@ -23,17 +23,19 @@ macOS and iOS are not supported.
 ## Screenshots
 
 ### Desktop
-<img src="docs/screenshots/desktop-page.png" alt="Desktop: a Wikipedia article in two tabs" width="820">
+<img src="docs/screenshots/desktop-page.png" alt="Desktop: search results from DuckDuckGo Lite" width="820">
 <p>
 <img src="docs/screenshots/desktop-home.png" alt="Desktop: favorites" width="405">
 <img src="docs/screenshots/desktop-dark.png" alt="Desktop: dark theme" width="405">
+<img src="docs/screenshots/desktop-settings.png" alt="Desktop: settings" width="405">
 </p>
 
 ### Mobile (Android)
 <p>
-<img src="docs/screenshots/mobile-page.png" alt="Android: a page" width="260">
+<img src="docs/screenshots/mobile-page.png" alt="Android: search results" width="260">
 <img src="docs/screenshots/mobile-home.png" alt="Android: favorites" width="260">
 <img src="docs/screenshots/mobile-dark.png" alt="Android: dark theme" width="260">
+<img src="docs/screenshots/mobile-settings.png" alt="Android: settings" width="260">
 </p>
 
 The desktop images are the interface rendered by WebKitGTK with pages converted by Blood Browser,
@@ -62,13 +64,16 @@ be signed with the same key.
 - `src-tauri/`: Blood calls, downloads, favorites and CSS
 - Rule variables: `{url} {origin} {host} {path} {date} {time} {datetime} {timestamp} {http_date} {uuid} {ua_chrome} {ua_firefox} {ua_mobile}`, usable in patterns (literal inside `regex:`), headers, cookies, parameters and User-Agent
 - Page cache with a size limit (50 MB by default, can be turned off). Pages fetched with custom headers or cookies are never stored
+- Back with the system gesture on Android, or Alt+Left and the mouse side buttons on the desktop
+- Right click, or hold a link on Android, to open it in a new tab, copy, favorite or download it
+- The settings screen uses the same stylesheet as the pages
 - The address of a link shows at the bottom left while the pointer is on it
 - Presets in the settings: search engines and classless stylesheets (from [awesome-css-frameworks](https://github.com/troxler/awesome-css-frameworks) and Pico). DuckDuckGo Lite and Pico are the defaults; other stylesheets are downloaded from jsDelivr
 - `ui/`: tabs, find in page, history (can be turned off), settings export/import (English, pt-BR and es-ES)
 - `vendor/blood-browser`: submodule at the release named in `BLOOD_VERSION`
 
 ## Status
-- Android: Blood is patched by `patches/blood-android.patch`. Downloads open the system save dialog; the system back gesture does not walk the page history.
+- Android: Blood is patched by `patches/blood-android.patch`. Downloads open the system save dialog. The back gesture goes back a page and leaves the app when there is nothing to go back to.
 - Windows: built by the manual `Windows` workflow in GitHub Actions. A pipeline for the other platforms is pending.
 - YouTube does not play inside the app on Linux (error 153); it stays a link. Blogger videos play.
 - Open tabs are not restored after restarting.

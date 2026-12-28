@@ -8,6 +8,23 @@ The version number lives in `package.json`, `core/Cargo.toml`, `src-tauri/Cargo.
 
 ## [Unreleased]
 
+### Added
+- A menu for links, by right click or by holding on Android: open, new tab, background tab, copy,
+  favorite and download. Elsewhere on a page the desktop menu has back, forward, reload and find
+- The Android back gesture, Alt+Left/Right, the browser keys and the mouse side buttons walk the history
+- `mise run format`, `.editorconfig` and `.gitattributes`
+
+### Changed
+- DuckDuckGo Lite is the default search engine and Pico the default stylesheet
+- The settings screen is grouped into cards and uses the stylesheet of the pages
+- A tab showing favorites, history or settings is named after that screen
+
+### Fixed
+- The Android launcher icon was cut off
+- Wide tables, as in search results, no longer run off narrow screens
+- MVP.css now follows the dark theme
+- Changing the theme while a page was loading could redraw the previous page
+
 ## [0.2.0] - 2026-12-27
 
 ### Added
