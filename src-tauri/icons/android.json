@@ -1,0 +1,7 @@
+{
+  "default": "hemo.svg",
+  "bg_color": "#a4161a",
+  "android_fg": "hemo-foreground.svg",
+  "android_fg_scale": 100,
+  "android_monochrome": "hemo-foreground.svg"
+}

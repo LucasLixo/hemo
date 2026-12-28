@@ -11,7 +11,8 @@ export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
 rustup target add aarch64-linux-android
 [ -d src-tauri/gen/android ] || tauri android init --ci --skip-targets-install
 # `tauri android init` starts with the Tauri logo.
-tauri icon src-tauri/icons/hemo.svg -o build/icons >/dev/null
+rm -rf build/icons src-tauri/gen/android/app/src/main/res/mipmap-*
+tauri icon src-tauri/icons/android.json -o build/icons >/dev/null
 cp -r build/icons/android/. src-tauri/gen/android/app/src/main/res/
 libs=src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a
 mkdir -p "$libs"
