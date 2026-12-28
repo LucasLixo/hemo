@@ -69,6 +69,12 @@ depends = ["setup", "android:setup"]
 tools = { rust = "{{vars.rust}}", node = "{{vars.node}}", java = "{{vars.java}}", android-sdk = "{{vars.android_sdk}}" }
 run = "scripts/build-apk.sh"
 
+[tasks."build:apk:release"]
+description = "Android release APK (needs the signing key)"
+depends = ["setup", "android:setup"]
+tools = { rust = "{{vars.rust}}", node = "{{vars.node}}", java = "{{vars.java}}", android-sdk = "{{vars.android_sdk}}" }
+run = "scripts/build-apk.sh release"
+
 [tasks."android:emulator"]
 description = "Start an Android emulator that can run the arm64 APK"
 depends = ["android:setup"]
