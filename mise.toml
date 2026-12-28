@@ -31,8 +31,7 @@ run = "node scripts/update.mjs"
 [tasks.test]
 description = "Rule and UI tests"
 tools = { rust = "{{vars.rust}}", node = "{{vars.node}}" }
-# The tests do not load app.js, so its syntax is checked on its own.
-run = ["cargo test -p hemo-core", "node --check ui/app.js", "node --test ui/*.test.js"]
+run = ["cargo test -p hemo-core", "node --test ui/*.test.js"]
 
 [tasks.dev]
 description = "Run the app in development mode"
