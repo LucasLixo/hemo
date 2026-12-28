@@ -184,6 +184,7 @@ async function styleSettings() {
   if (request !== styleRequest) return; // a newer choice is on its way
   const root = configDoc.documentElement;
   root.dataset.theme = isDark ? 'dark' : 'light';
+  root.setAttribute('color-mode', 'user');
   $('theme-css').textContent = forceScheme(css, isDark);
   // The save bar covers what scrolls under it with the background of the stylesheet.
   const background = [configDoc.body, root]
@@ -197,7 +198,8 @@ async function defaultCss() {
   return (await fetch('vendor/pico.min.css')).text();
 }
 
-async function render({ page, frame }) {
+async function render(target) {
+  const { page, frame } = target;
   const sheets = dark() ? page.css_dark : page.css_light;
   const css = (sheets.length ? sheets : [await defaultCss()]).map((s) => forceScheme(s, dark()));
   const body = DOMPurify.sanitize(md.render(page.markdown), { RETURN_DOM_FRAGMENT: true });
@@ -220,9 +222,13 @@ async function render({ page, frame }) {
   holder.append(body);
   const styles = css.map((s) => `<style>${s.replace(/<\/style/gi, '<\\/style')}</style>`).join('');
   // `data-theme` is how some stylesheets (Pico) pick their colors.
-  frame.srcdoc = `<!doctype html><html data-theme="${dark() ? 'dark' : 'light'}"><meta charset="utf-8">
+  if (target.page !== page) return; // the tab moved on while this was being prepared
+  // `color-mode` is what MVP.css wants before it follows the dark theme.
+  frame.srcdoc = `<!doctype html><html data-theme="${dark() ? 'dark' : 'light'}" color-mode="user"><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="script-src 'none'">
 <style>mark[data-find] { background: #ffe066; color: #000; } mark[data-current] { background: #ff922b; }
+/* Layout tables, as in search results, must fit a narrow screen. */
+td + td, th + th { overflow-wrap: anywhere; }
 img, video, iframe { max-width: 100%; } video, audio, iframe { display: block; margin: 8px 0; }
 iframe { width: 100%; aspect-ratio: 16/9; border: 0; }</style>${styles}<body><main>${holder.innerHTML}</main></body>`;
 }
