@@ -2,6 +2,25 @@
 
 A Markdown web page reader: [Blood Browser](https://github.com/context-dot-dev/blood-browser) converts, Tauri displays.
 
+## Screenshots
+
+### Desktop
+<img src="docs/screenshots/desktop-page.png" alt="Desktop: a Wikipedia article in two tabs" width="820">
+<p>
+<img src="docs/screenshots/desktop-home.png" alt="Desktop: favorites" width="405">
+<img src="docs/screenshots/desktop-dark.png" alt="Desktop: dark theme" width="405">
+</p>
+
+### Mobile (Android)
+<p>
+<img src="docs/screenshots/mobile-page.png" alt="Android: a page" width="260">
+<img src="docs/screenshots/mobile-home.png" alt="Android: favorites" width="260">
+<img src="docs/screenshots/mobile-dark.png" alt="Android: dark theme" width="260">
+</p>
+
+The desktop images are the interface rendered by WebKitGTK with pages converted by Blood Browser,
+without the window frame. The mobile images are from the Android 15 emulator.
+
 ## Usage
     mise trust                        # each task installs only what it uses
     mise run test
@@ -29,3 +48,5 @@ A Markdown web page reader: [Blood Browser](https://github.com/context-dot-dev/b
 - YouTube does not play inside the app on Linux (error 153); it stays a link. Blogger videos play.
 - Open tabs are not restored after restarting.
 - With custom headers the app fetches the page itself; page scripts do not get those headers.
+
+See [CHANGELOG.md](CHANGELOG.md) for versions and known issues.

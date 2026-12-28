@@ -1,0 +1,37 @@
+# Changelog
+
+Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[Semantic Versioning](https://semver.org/). Before 1.0.0, a minor version may break settings files.
+
+The version number lives in `package.json`, `core/Cargo.toml`, `src-tauri/Cargo.toml` and
+`src-tauri/tauri.conf.json`. A release moves "Unreleased" under its number and is tagged `vX.Y.Z`.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-27
+
+First version.
+
+### Added
+- Pages converted to Markdown by Blood Browser v0.1.10, with search from the address bar
+- Tabs, back and forward, find in page, favorites and browsing history
+- Audio and video from media links and known players
+- Downloads as Markdown, HTML, text, PDF and PNG
+- Per-site rules for headers, cookies, URL parameters, User-Agent and CSS, with built-in variables
+- Page cache with a size limit
+- Light and dark themes; English, Brazilian Portuguese and Spanish
+- Settings export and import
+- Linux (Flatpak) and Android (debug APK) builds, and a mise task for each
+- `mise run update` for the dependencies
+
+### Security
+- Pages requested with custom headers are fetched by the app, so page scripts, redirects and other
+  domains do not receive those headers
+
+### Known issues
+- The Windows portable build has not been built or run on Windows
+- Android: the system back gesture leaves the app instead of going back a page
+- Android: status bar icons follow the system theme, not the app theme
+- Some HTML tags, such as `<sup>`, show up as text
+- Open tabs are not restored after restarting
+- YouTube does not play inside the app on Linux
