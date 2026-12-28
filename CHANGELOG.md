@@ -11,6 +11,7 @@ The version number lives in `package.json`, `core/Cargo.toml`, `src-tauri/Cargo.
 ## [0.3.0] - 2026-12-28
 
 ### Added
+- A custom stylesheet for all sites (URL or file, light and dark) in the appearance settings
 - `install.sh`, which builds Hemo from source and installs it on Linux; also attached to the release
 - Optional DNS server for pages, downloads and stylesheets: DNS over HTTPS or plain DNS, with
   presets and a button to test it

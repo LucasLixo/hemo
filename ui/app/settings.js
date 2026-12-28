@@ -15,6 +15,10 @@ function showCustomSearch() {
   $('custom-search').hidden = $('engine').value !== ''; // '' is the "Custom" option
 }
 
+function showCustomStyle() {
+  $('custom-style').hidden = $('page-style').value !== ''; // '' is the "Custom" option
+}
+
 function showDnsOptions() {
   $('dns-options').hidden = !$('dns-enabled').checked;
 }
@@ -98,12 +102,10 @@ function fillSettings() {
     SEARCH_ENGINES.findIndex((e) => e.url === engine),
     true
   );
-  fillPresets(
-    $('page-style'),
-    STYLES,
-    styleIndex(data.style_light, data.style_dark),
-    styleIndex(data.style_light, data.style_dark) < 0
-  );
+  fillPresets($('page-style'), STYLES, styleIndex(data.style_light, data.style_dark), true);
+  $('style-light').value = data.style_light;
+  $('style-dark').value = data.style_dark;
+  showCustomStyle();
   $('language').value = data.language;
   $('keep-history').checked = !data.disable_history;
   $('keep-cache').checked = !data.disable_cache;
@@ -169,6 +171,15 @@ connectionTest(
   (version) => `${t('flare_connected')} ${version}`
 );
 
+$('page-style').addEventListener('change', () => {
+  const chosen = STYLES[$('page-style').value || -1];
+  if (chosen) {
+    $('style-light').value = chosen.light;
+    $('style-dark').value = chosen.dark;
+  }
+  showCustomStyle();
+});
+
 $('dns-enabled').addEventListener('change', showDnsOptions);
 
 $('dns-preset').addEventListener('change', () => {
@@ -193,8 +204,11 @@ $('add-rule').addEventListener('click', () => addRule({}, true));
 
 $('save-config').addEventListener('click', () => {
   data.search = $('search').value.trim();
-  const chosenStyle = STYLES[$('page-style').value || -1]; // none: keep the imported custom one
-  if (chosenStyle) [data.style_light, data.style_dark] = [chosenStyle.light, chosenStyle.dark];
+  // A single stylesheet serves both themes.
+  const light = $('style-light').value.trim();
+  const darkStyle = $('style-dark').value.trim();
+  data.style_light = light || darkStyle;
+  data.style_dark = darkStyle || light;
   data.language = $('language').value;
   data.disable_history = !$('keep-history').checked;
   data.disable_cache = !$('keep-cache').checked;
