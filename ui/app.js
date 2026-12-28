@@ -319,6 +319,12 @@ function addRule(rule = {}) {
     else field.value = rule[field.name] ?? '';
   }
   for (const label of node.querySelectorAll('[data-i18n]')) label.textContent = t(label.dataset.i18n);
+  // Icon buttons: the name is set here, since `data-i18n` would replace the icon with text.
+  for (const [act, key] of [['up', 'move_up'], ['down', 'move_down']]) {
+    const button = node.querySelector(`[data-act="${act}"]`);
+    button.title = t(key);
+    button.setAttribute('aria-label', button.title);
+  }
   $('rules').append(node);
 }
 

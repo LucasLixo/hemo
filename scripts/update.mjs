@@ -82,6 +82,6 @@ rmSync('src-tauri/gen/android', { recursive: true, force: true });
 run('mise run setup');
 run('mise run test');
 run('git status --short');
-notes.push('Not updated: Java, Android SDK/NDK and the GNOME runtime of the Flatpak.');
+notes.push('Not updated: the {ua_*} browser versions in core/src/vars.rs, Java, Android SDK/NDK and the GNOME runtime of the Flatpak.');
 notes.push('Review the diff and build (build, build:flatpak, build:apk) before committing.');
 console.log(`\n${notes.join('\n')}`);
