@@ -52,7 +52,7 @@ without the window frame. The mobile images are from the Android 15 emulator.
     mise run android:emulator         # Android 15 emulator that runs the arm64 APK
     mise run build:apk                # build/Hemo-debug-arm64.apk
     mise run build:apk:release        # build/Hemo-release-arm64.apk, needs the signing key below
-    mise run build:windows            # on Windows: build/Hemo-portable-x64.exe
+    mise run build:windows            # build/Hemo-portable-x64.exe; off Windows, built by GitHub Actions
 
 The release APK is signed with `~/.config/hemo/release.jks` (or `HEMO_KEYSTORE`), alias `hemo`, with the
 password in `release.password` beside it. Create one with `keytool -genkeypair -keystore release.jks

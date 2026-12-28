@@ -53,10 +53,10 @@ depends = ["setup"]
 run = "scripts/build-flatpak.sh"
 
 [tasks."build:windows"]
-description = "Windows: portable .exe with Blood embedded (needs MSVC Build Tools)"
+description = "Portable Windows .exe: built here on Windows (needs MSVC), on GitHub Actions elsewhere"
 depends = ["setup"]
 tools = { rust = "{{vars.rust}}", node = "{{vars.node}}" }
-run = "echo 'build:windows only runs on Windows' >&2; exit 1"
+run = "scripts/build-windows-ci.sh"
 run_windows = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows.ps1"
 
 [tasks."android:setup"]
