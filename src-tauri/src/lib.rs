@@ -1,4 +1,6 @@
-use hemo_core::{apply, blood_args, cache, is_protected, normalize, Effective, Now, Rule, SEARCH};
+mod dns;
+
+use hemo_core::{apply, blood_args, cache, flare, is_protected, normalize, Effective, Now, Rule, SEARCH};
 use serde::{Deserialize, Serialize};
 use std::io::Write;
 use std::path::PathBuf;
@@ -23,6 +25,11 @@ struct Data {
     /// Stylesheets for sites without a CSS rule; empty is the built-in one.
     style_light: String,
     style_dark: String,
+    flare_enabled: bool,
+    /// Address of the FlareSolverr server; empty is the local one.
+    flare_url: String,
+    dns_enabled: bool,
+    dns_server: String,
 }
 
 const DEFAULT_CACHE_MB: u32 = 50;
@@ -198,14 +205,19 @@ async fn import_settings(app: AppHandle) -> Result<Option<Data>, String> {
     .map_err(|e| e.to_string())?
 }
 
-fn http(timeout: u64) -> ureq::Agent {
+fn http_via(timeout: u64, proxy: Option<&str>) -> ureq::Agent {
     ureq::Agent::config_builder()
+        .proxy(proxy.and_then(|p| ureq::Proxy::new(p).ok()))
         .timeout_global(Some(Duration::from_secs(timeout)))
         .http_status_as_error(false)
         .max_redirects(0)
         .max_redirects_will_error(false)
         .build()
         .into()
+}
+
+fn http(timeout: u64) -> ureq::Agent {
+    http_via(timeout, None)
 }
 
 /// Page fetched by the app for Blood to convert; the file is removed afterwards.
@@ -217,16 +229,75 @@ impl Drop for Fetched {
     }
 }
 
+/// A page is not solved in less than this; the server gives up a little earlier than the app.
+const FLARE_TIMEOUT: u64 = 60;
+
+/// Writes HTML the app got by itself to a file for Blood to convert.
+fn fetched_file(app: &AppHandle, url: &str, html: &str) -> Result<Fetched, String> {
+    let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let stamp = std::time::UNIX_EPOCH.elapsed().map_err(|e| e.to_string())?.as_nanos();
+    let file = Fetched(dir.join(format!("page-{stamp}.html")));
+    let base = url.replace('"', "%22").replace('&', "&amp;");
+    std::fs::write(
+        &file.0,
+        format!("<!doctype html><meta charset=\"utf-8\"><base href=\"{base}\">{html}"),
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(file)
+}
+
+/// Asks the FlareSolverr server of the user for the page.
+fn through_flare(data: &Data, eff: &Effective) -> Result<flare::Solution, String> {
+    let endpoint = format!("{}/v1", flare::server(&data.flare_url)?);
+    let body = flare::request(&eff.url, &eff.cookies, FLARE_TIMEOUT * 1000);
+    let fail = |e: ureq::Error| format!("err.flare|{e}");
+    let mut response = http(FLARE_TIMEOUT + 10)
+        .post(&endpoint)
+        .header("Content-Type", "application/json")
+        .send(&body)
+        .map_err(fail)?;
+    let text = response
+        .body_mut()
+        .with_config()
+        .limit(50 * 1024 * 1024)
+        .read_to_string()
+        .map_err(fail)?;
+    flare::response(&text)
+}
+
+/// The test button of the settings: the server says who it is.
+#[tauri::command]
+async fn flare_test(address: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let fail = |e: ureq::Error| format!("err.flare|{e}");
+        let mut response = http(10)
+            .get(format!("{}/", flare::server(&address)?))
+            .call()
+            .map_err(fail)?;
+        let text = response.body_mut().read_to_string().map_err(fail)?;
+        let value: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("err.flare|{e}"))?;
+        match value["msg"].as_str() {
+            Some(message) if message.contains("FlareSolverr") => {
+                Ok(format!("FlareSolverr {}", value["version"].as_str().unwrap_or("")))
+            }
+            _ => Err("err.flare|not a FlareSolverr server".to_string()),
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// With protected headers the app makes the request and follows redirects,
 /// reapplying the rules to each target. Without them Blood fetches by itself.
-fn resolve(app: &AppHandle, rules: &[Rule], url: &str) -> Result<(Effective, Option<Fetched>), String> {
+fn resolve(app: &AppHandle, data: &Data, url: &str) -> Result<(Effective, Option<Fetched>), String> {
     let mut current = url.to_string();
     for _ in 0..10 {
-        let eff = apply(rules, &current, &Now::capture())?;
+        let eff = apply(&data.rules, &current, &Now::capture())?;
         if !is_protected(&eff) {
             return Ok((eff, None));
         }
-        let mut request = http(30).get(&eff.url);
+        let mut request = http_via(30, dns_proxy(data)?.as_deref()).get(&eff.url);
         for (k, v) in &eff.headers {
             request = request.header(k, v);
         }
@@ -247,16 +318,7 @@ fn resolve(app: &AppHandle, rules: &[Rule], url: &str) -> Result<(Effective, Opt
             }
         }
         let body = response.body_mut().read_to_string().map_err(|e| e.to_string())?;
-        let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?;
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let stamp = std::time::UNIX_EPOCH.elapsed().map_err(|e| e.to_string())?.as_nanos();
-        let file = Fetched(dir.join(format!("page-{stamp}.html")));
-        let base = eff.url.replace('"', "%22").replace('&', "&amp;");
-        std::fs::write(
-            &file.0,
-            format!("<!doctype html><meta charset=\"utf-8\"><base href=\"{base}\">{body}"),
-        )
-        .map_err(|e| e.to_string())?;
+        let file = fetched_file(app, &eff.url, &body)?;
         return Ok((eff, Some(file)));
     }
     Err("err.redirects".into())
@@ -334,8 +396,38 @@ fn blood(app: &AppHandle) -> Result<Command, String> {
     Ok(command)
 }
 
+/// The proxy to go through when another DNS server is chosen.
+fn dns_proxy(data: &Data) -> Result<Option<String>, String> {
+    if !data.dns_enabled || data.dns_server.trim().is_empty() {
+        return Ok(None);
+    }
+    dns::proxy(data.dns_server.trim()).map(Some)
+}
+
+/// The test button of the settings: resolves a known name and times it.
+#[tauri::command]
+async fn dns_test(server: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let start = std::time::Instant::now();
+        let found = dns::resolve(server.trim(), "example.com")?;
+        let addresses: Vec<String> = found.iter().take(2).map(|ip| ip.to_string()).collect();
+        Ok(format!(
+            "example.com = {} ({} ms)",
+            addresses.join(", "),
+            start.elapsed().as_millis()
+        ))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 fn run_blood(app: &AppHandle, args: &[String]) -> Result<Vec<u8>, String> {
-    let out = blood(app)?.args(args).output().map_err(|e| format!("err.blood|{e}"))?;
+    let mut command = blood(app)?;
+    command.args(args);
+    if let Some(proxy) = dns_proxy(&read_data(app)?)? {
+        command.args(["--proxy", &proxy]);
+    }
+    let out = command.output().map_err(|e| format!("err.blood|{e}"))?;
     if !out.status.success() {
         let message = String::from_utf8_lossy(&out.stderr).trim().to_string();
         // A killed process says nothing; report how it ended.
@@ -362,6 +454,7 @@ fn css(app: &AppHandle, data: &Data, source: &str) -> Result<String, String> {
     }
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(15)))
+        .proxy(dns_proxy(data)?.and_then(|p| ureq::Proxy::new(&p).ok()))
         .build()
         .into();
     let body = agent
@@ -412,7 +505,17 @@ fn load_page(app: &AppHandle, input: &str, reload: bool) -> Result<Page, String>
     // Rules as written, not expanded: a `{timestamp}` must not make every request a new page.
     // Only their hash is stored, since they may hold tokens.
     let rules = serde_json::to_string(&data.rules).map_err(|e| e.to_string())?;
-    let key = format!("{url}\n{}", cache::name(&rules, "rules"));
+    let flare = if data.flare_enabled {
+        data.flare_url.as_str()
+    } else {
+        "off"
+    };
+    let dns = if data.dns_enabled {
+        data.dns_server.as_str()
+    } else {
+        "system"
+    };
+    let key = format!("{url}\n{}\n{flare}\n{dns}", cache::name(&rules, "rules"));
     let dir = cache_dir(app)?;
     let name = cache::name(&key, "json");
     if !reload && !data.disable_cache {
@@ -423,20 +526,64 @@ fn load_page(app: &AppHandle, input: &str, reload: bool) -> Result<Page, String>
             return Ok(show(app, &data, cached, Vec::new()));
         }
     }
-    let (eff, fetched) = resolve(app, &data.rules, &url)?;
-    let mut args = args_for("markdown", &eff, &fetched)?;
-    args.push("--json".into());
-    let result: BloodResult = serde_json::from_slice(&run_blood(app, &args)?).map_err(|e| format!("err.blood|{e}"))?;
-    // Pages requested with headers or cookies of the user may be private: never written to disk.
+    let (eff, mut fetched) = resolve(app, &data, &url)?;
+    // Custom headers cannot be passed on to FlareSolverr, so those pages never go through it.
+    let flare_allowed = data.flare_enabled && fetched.is_none();
+    let convert = |fetched: &Option<Fetched>| -> Result<BloodResult, String> {
+        let mut args = args_for("markdown", &eff, fetched)?;
+        args.push("--json".into());
+        serde_json::from_slice(&run_blood(app, &args)?).map_err(|e| format!("err.blood|{e}"))
+    };
     let private = fetched.is_some() || !eff.cookies.is_empty();
-    let ok = (200..300).contains(&result.status);
+    let direct = if flare_allowed && eff.flaresolverr {
+        None
+    } else {
+        Some(convert(&fetched)?)
+    };
+    // Sites that answer 403 or 503 are usually asking for a browser: try the server of the user.
+    let blocked = |result: &BloodResult| flare_allowed && matches!(result.status, 403 | 503);
+    let mut warnings = if fetched.is_some() {
+        vec!["warn.protected".to_string()]
+    } else {
+        Vec::new()
+    };
+    let (result, page_url, status) = match direct {
+        Some(result) if !blocked(&result) => {
+            let page_url = if fetched.is_none() && result.url.starts_with("http") {
+                result.url.clone()
+            } else {
+                eff.url.clone()
+            };
+            let status = result.status;
+            (result, page_url, status)
+        }
+        direct => match through_flare(&data, &eff) {
+            Ok(solution) => {
+                let page_url = if solution.url.starts_with("http") {
+                    solution.url
+                } else {
+                    eff.url.clone()
+                };
+                fetched = Some(fetched_file(app, &page_url, &solution.html)?);
+                warnings.push("warn.flare".to_string());
+                (convert(&fetched)?, page_url, solution.status)
+            }
+            // The blocked answer is still worth showing, with the reason it was not solved.
+            Err(error) => match direct {
+                Some(result) => {
+                    warnings.push(error);
+                    let status = result.status;
+                    (result, eff.url.clone(), status)
+                }
+                None => return Err(error),
+            },
+        },
+    };
+    // Pages requested with headers or cookies of the user may be private: never written to disk.
+    let ok = (200..300).contains(&status);
     let page = Cached {
         key,
-        url: if fetched.is_none() && result.url.starts_with("http") {
-            result.url
-        } else {
-            eff.url.clone()
-        },
+        url: page_url,
         markdown: result.content,
         css_light: eff.css_light.clone(),
         css_dark: eff.css_dark.clone(),
@@ -467,7 +614,11 @@ fn save_download(app: &AppHandle, input: &str, format: &str) -> Result<String, S
         _ => return Err("err.format".into()),
     };
     let data = read_data(app)?;
-    let (eff, fetched) = resolve(app, &data.rules, &normalize(input, &data.search)?)?;
+    let (eff, mut fetched) = resolve(app, &data, &normalize(input, &data.search)?)?;
+    if data.flare_enabled && eff.flaresolverr && fetched.is_none() {
+        let solution = through_flare(&data, &eff)?;
+        fetched = Some(fetched_file(app, &eff.url, &solution.html)?);
+    }
     // Android apps cannot write to a folder the user can browse, so the file is built in the
     // cache and then copied to wherever the system dialog says.
     let dir = if cfg!(target_os = "android") {
@@ -564,6 +715,8 @@ pub fn run() {
             save_history,
             clear_cache,
             style_sheet,
+            flare_test,
+            dns_test,
             open_page,
             download,
             export_settings,

@@ -1,5 +1,7 @@
 //! Per-site rules, URL normalization and Blood Browser arguments.
 pub mod cache;
+pub mod dns;
+pub mod flare;
 mod vars;
 pub use vars::Now;
 use vars::{expand, variables};
@@ -53,6 +55,8 @@ pub struct Rule {
     pub css_dark: String,
     /// Drops the CSS of earlier rules.
     pub css_replace: bool,
+    /// Loads the page through FlareSolverr, when it is turned on in the settings.
+    pub flaresolverr: bool,
 }
 
 #[derive(Debug, Default, PartialEq, Serialize)]
@@ -63,6 +67,7 @@ pub struct Effective {
     pub user_agent: String,
     pub css_light: Vec<String>,
     pub css_dark: Vec<String>,
+    pub flaresolverr: bool,
 }
 
 /// Accepts only http/https; text that is not an address becomes a search.
@@ -152,6 +157,7 @@ pub fn apply(rules: &[Rule], url: &str, now: &Now) -> Result<Effective, String> 
         if !rule.user_agent.trim().is_empty() {
             out.user_agent = value(rule.user_agent.trim());
         }
+        out.flaresolverr |= rule.flaresolverr;
         if rule.css_replace {
             out.css_light.clear();
             out.css_dark.clear();

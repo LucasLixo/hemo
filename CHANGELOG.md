@@ -9,6 +9,10 @@ The version number lives in `package.json`, `core/Cargo.toml`, `src-tauri/Cargo.
 ## [Unreleased]
 
 ### Added
+- Optional DNS server for pages, downloads and stylesheets: DNS over HTTPS or plain DNS, with
+  presets and a button to test it
+- Optional FlareSolverr server (your own) for sites that block the reader: by rule, or when a site
+  answers 403 or 503, with a button to test the connection
 - A menu for links, by right click or by holding on Android: open, new tab, background tab, copy,
   favorite and download. Elsewhere on a page the desktop menu has back, forward, reload and find
 - The Android back gesture, Alt+Left/Right, the browser keys and the mouse side buttons walk the history

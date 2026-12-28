@@ -14,6 +14,15 @@ const SEARCH_ENGINES = [
 // The default written out, as older settings may hold it.
 const DEFAULT_SEARCH = 'https://lite.duckduckgo.com/lite/?q=%s';
 
+// By IP address, so that reaching the server needs no lookup. Quad9 only offers DNS over HTTPS on
+// HTTP/2, which the app does not speak: its preset is plain DNS.
+const DNS_SERVERS = [
+  { name: 'Cloudflare', url: 'https://1.1.1.1/dns-query' },
+  { name: 'Google', url: 'https://8.8.8.8/dns-query' },
+  { name: 'Quad9 (unencrypted)', url: '9.9.9.9' },
+  { name: 'AdGuard', url: 'https://94.140.14.14/dns-query' },
+];
+
 const CDN = 'https://cdn.jsdelivr.net/npm/';
 // Pico and classless entries of https://github.com/troxler/awesome-css-frameworks. Pico ships with the app.
 const style = (name, light, dark = light) => ({ name, light: CDN + light, dark: CDN + dark });
@@ -37,4 +46,4 @@ function forceScheme(css, dark) {
 }
 
 if (typeof module !== 'undefined')
-  module.exports = { SEARCH_ENGINES, DEFAULT_SEARCH, STYLES, RULE_STYLES, forceScheme };
+  module.exports = { DNS_SERVERS, SEARCH_ENGINES, DEFAULT_SEARCH, STYLES, RULE_STYLES, forceScheme };

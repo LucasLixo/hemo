@@ -37,6 +37,10 @@ let data = {
   cache_mb: 0,
   style_light: '',
   style_dark: '',
+  flare_enabled: false,
+  flare_url: '',
+  dns_enabled: false,
+  dns_server: '',
 };
 
 let visits = []; // newest first

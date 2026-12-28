@@ -10,9 +10,40 @@ A Markdown web page reader: [Blood Browser](https://github.com/context-dot-dev/b
 
 </div>
 
+## Features
+
+**Reading**
+- Pages converted to Markdown, with search from the address bar (DuckDuckGo Lite by default, other presets or your own)
+- Audio and video from media links and known players
+- Downloads as Markdown, HTML, text, PDF and PNG
+- Light and dark themes; classless stylesheets as presets (Pico by default; others from
+  [awesome-css-frameworks](https://github.com/troxler/awesome-css-frameworks), downloaded from jsDelivr).
+  The toolbar and the settings take the colors of the stylesheet in use
+
+**Browsing**
+- Tabs, find in page, favorites and history (can be turned off)
+- Back with the system gesture on Android, or Alt+Left and the mouse side buttons on the desktop
+- Right click, or hold a link on Android, to open it in a new tab, copy, favorite or download it
+- The address of a link shows at the bottom left while the pointer is on it
+- Page cache with a size limit (50 MB by default, can be turned off)
+
+**Per-site rules**
+- Headers, cookies, URL parameters, User-Agent and CSS, by wildcard or regular expression
+- Variables: `{url} {origin} {host} {path} {date} {time} {datetime} {timestamp} {http_date} {uuid}
+  {ua_chrome} {ua_firefox} {ua_mobile}` (literal inside `regex:`)
+- Pages fetched with custom headers or cookies are never cached
+- Optional [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) server of your own for sites
+  that block the reader, by rule or when a site answers 403 or 503
+
+**Settings**
+- Optional DNS server (DNS over HTTPS or plain), for pages, downloads and stylesheets
+- English, Brazilian Portuguese and Spanish
+- Export and import of favorites, rules and preferences
+
 ## Supported platforms
 
-Downloads are on the [releases page](https://github.com/LucasLixo/hemo/releases); check them with `SHA256SUMS.txt`.
+Downloads are on the [releases page](https://github.com/LucasLixo/hemo/releases); check them with `SHA256SUMS.txt`. The published files are version 0.2.0;
+what is listed as "Unreleased" in the [changelog](CHANGELOG.md) has to be built from source.
 
 | Platform | Package | Requirements | State |
 |----------|---------|--------------|-------|
@@ -64,16 +95,9 @@ password in `release.password` beside it. Create one with `keytool -genkeypair -
 be signed with the same key.
 
 ## Layout
-- `core/`: per-site rules, URL handling and Blood arguments (tested)
-- `src-tauri/`: Blood calls, downloads, favorites and CSS
-- Rule variables: `{url} {origin} {host} {path} {date} {time} {datetime} {timestamp} {http_date} {uuid} {ua_chrome} {ua_firefox} {ua_mobile}`, usable in patterns (literal inside `regex:`), headers, cookies, parameters and User-Agent
-- Page cache with a size limit (50 MB by default, can be turned off). Pages fetched with custom headers or cookies are never stored
-- Back with the system gesture on Android, or Alt+Left and the mouse side buttons on the desktop
-- Right click, or hold a link on Android, to open it in a new tab, copy, favorite or download it
-- The settings screen uses the same stylesheet as the pages
-- The address of a link shows at the bottom left while the pointer is on it
-- Presets in the settings: search engines and classless stylesheets (from [awesome-css-frameworks](https://github.com/troxler/awesome-css-frameworks) and Pico). DuckDuckGo Lite and Pico are the defaults; other stylesheets are downloaded from jsDelivr
-- `ui/`: tabs, find in page, history (can be turned off), settings export/import (English, pt-BR and es-ES)
+- `core/`: rules, variables, URL handling, cache and FlareSolverr messages (tested)
+- `src-tauri/`: Blood calls, downloads, saved data and stylesheets
+- `ui/`: the interface, in ES2015; `ui/app/` has one script per subject
 - `vendor/blood-browser`: submodule at the release named in `BLOOD_VERSION`
 
 ## Status

@@ -290,6 +290,40 @@
         </div>
 
         <div class="card">
+          <h2>DNS</h2>
+          <label class="check"><input type="checkbox" id="dns-enabled" /> <span data-i18n="dns_enabled"></span></label>
+          <div id="dns-options">
+            <label
+              ><span data-i18n="dns_preset"></span>
+              <select id="dns-preset"></select
+            ></label>
+            <label><span data-i18n="dns_server"></span> <input id="dns-server" /></label>
+            <button type="button" id="dns-test" data-i18n="dns_test"></button>
+            <p id="dns-result" role="status"></p>
+          </div>
+          <p data-i18n="dns_help"></p>
+        </div>
+
+        <div class="card">
+          <h2>FlareSolverr</h2>
+          <label class="check"
+            ><input type="checkbox" id="flare-enabled" /> <span data-i18n="flare_enabled"></span
+          ></label>
+          <div id="flare-options">
+            <label
+              ><span data-i18n="flare_url"></span> <input id="flare-url" placeholder="http://localhost:8191"
+            /></label>
+            <button type="button" id="flare-test" data-i18n="flare_test"></button>
+            <p id="flare-result" role="status"></p>
+          </div>
+          <details class="help">
+            <summary data-i18n="how_flare"></summary>
+            <p data-i18n="flare_help"></p>
+            <p><code>docker run -d -p 127.0.0.1:8191:8191 ghcr.io/flaresolverr/flaresolverr</code></p>
+          </details>
+        </div>
+
+        <div class="card">
           <h2 data-i18n="backup"></h2>
           <p data-i18n="backup_help"></p>
           <div class="actions">
@@ -316,6 +350,7 @@
         <label><span data-i18n="css_light"></span> <input name="css_light" /></label>
         <label><span data-i18n="css_dark"></span> <input name="css_dark" /></label>
         <label class="check"><input type="checkbox" name="css_replace" /> <span data-i18n="css_replace"></span></label>
+        <label class="check"><input type="checkbox" name="flaresolverr" /> <span data-i18n="rule_flare"></span></label>
         <div class="actions">
           <button type="button" data-act="up">
             <svg class="icon" aria-hidden="true"><use href="#i-arrow_upward" /></svg>

@@ -15,6 +15,30 @@ function showCustomSearch() {
   $('custom-search').hidden = $('engine').value !== ''; // '' is the "Custom" option
 }
 
+function showDnsOptions() {
+  $('dns-options').hidden = !$('dns-enabled').checked;
+}
+
+// A button that checks a server, and writes beside it what was found.
+function connectionTest(button, output, command, argument, found) {
+  $(button).addEventListener('click', () => {
+    const result = $(output);
+    result.textContent = t('loading');
+    invoke(command, argument()).then(
+      (value) => {
+        result.textContent = found(value);
+      },
+      (error) => {
+        result.textContent = translate(lang, String(error));
+      }
+    );
+  });
+}
+
+function showFlareOptions() {
+  $('flare-options').hidden = !$('flare-enabled').checked;
+}
+
 // A rule is collapsed under its pattern; a new one starts open.
 function addRule(rule = {}, open = false) {
   const node = configDoc.importNode($('rule').content.firstElementChild, true);
@@ -84,6 +108,16 @@ function fillSettings() {
   $('keep-history').checked = !data.disable_history;
   $('keep-cache').checked = !data.disable_cache;
   $('cache-mb').value = data.cache_mb || 50;
+  $('dns-enabled').checked = data.dns_enabled;
+  $('dns-server').value = data.dns_server || DNS_SERVERS[0].url;
+  const server = DNS_SERVERS.findIndex((s) => s.url === $('dns-server').value);
+  fillPresets($('dns-preset'), DNS_SERVERS, server, true);
+  $('dns-result').textContent = '';
+  showDnsOptions();
+  $('flare-enabled').checked = data.flare_enabled;
+  $('flare-url').value = data.flare_url;
+  $('flare-result').textContent = '';
+  showFlareOptions();
   $('rules').textContent = '';
   data.rules.forEach((rule) => addRule(rule));
   showCustomSearch();
@@ -125,6 +159,36 @@ $('engine').addEventListener('change', () => {
   if (!chosen) $('search').focus();
 });
 
+$('flare-enabled').addEventListener('change', showFlareOptions);
+
+connectionTest(
+  'flare-test',
+  'flare-result',
+  'flare_test',
+  () => ({ address: $('flare-url').value }),
+  (version) => `${t('flare_connected')} ${version}`
+);
+
+$('dns-enabled').addEventListener('change', showDnsOptions);
+
+$('dns-preset').addEventListener('change', () => {
+  const chosen = DNS_SERVERS[$('dns-preset').value || -1];
+  if (chosen) $('dns-server').value = chosen.url;
+  else $('dns-server').focus();
+});
+
+$('dns-server').addEventListener('input', () => {
+  $('dns-preset').value = '';
+});
+
+connectionTest(
+  'dns-test',
+  'dns-result',
+  'dns_test',
+  () => ({ server: $('dns-server').value }),
+  (value) => value
+);
+
 $('add-rule').addEventListener('click', () => addRule({}, true));
 
 $('save-config').addEventListener('click', () => {
@@ -136,6 +200,10 @@ $('save-config').addEventListener('click', () => {
   data.disable_cache = !$('keep-cache').checked;
   // A whole number from 1 to 1024; anything else is the default.
   data.cache_mb = Math.min(Math.max(Math.trunc(Number($('cache-mb').value)) || 0, 0), 1024);
+  data.dns_enabled = $('dns-enabled').checked;
+  data.dns_server = $('dns-server').value.trim();
+  data.flare_enabled = $('flare-enabled').checked;
+  data.flare_url = $('flare-url').value.trim();
   data.rules = Array.from($('rules').children)
     .map((box) => {
       const rule = {};
