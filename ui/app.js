@@ -130,6 +130,7 @@ function refresh() {
   syncBackListener();
   showLink('');
   renderTabs();
+  syncChrome();
   status(tab.status);
 }
 
@@ -169,6 +170,31 @@ function applyTheme() {
   styleSettings();
 }
 
+// The toolbar and the app's own screens take the colors of the stylesheet in use: the one of the
+// page on screen, or else the general one.
+function syncChrome() {
+  const page = !panel && tab?.page && tab.frame.contentDocument;
+  const doc = page?.querySelector('main') ? page : configDoc;
+  if (!doc.body || (doc === configDoc && !$('theme-css').textContent)) return;
+  const styleOf = (node) => doc.defaultView.getComputedStyle(node);
+  const probe = doc.body.appendChild(Object.assign(doc.createElement('a'), { href: '#' }));
+  const accent = styleOf(probe).color;
+  probe.remove();
+  const bg =
+    [doc.body, doc.documentElement]
+      .map((node) => styleOf(node).backgroundColor)
+      .find((color) => color !== 'rgba(0, 0, 0, 0)') ?? (dark() ? '#17171a' : '#fff');
+  const fg = styleOf(doc.body).color;
+  const colors = {
+    bg,
+    fg,
+    accent,
+    soft: `color-mix(in srgb, ${fg} 6%, ${bg})`,
+    line: `color-mix(in srgb, ${fg} 18%, ${bg})`,
+  };
+  for (const [name, value] of Object.entries(colors)) document.documentElement.style.setProperty(`--${name}`, value);
+}
+
 let styleRequest = 0;
 // The settings use the stylesheet chosen for the pages.
 async function styleSettings() {
@@ -191,6 +217,7 @@ async function styleSettings() {
     .map((node) => getComputedStyle(node).backgroundColor)
     .find((color) => color !== 'rgba(0, 0, 0, 0)');
   root.style.setProperty('--app-bg', background ?? (isDark ? '#17171a' : '#fff'));
+  syncChrome();
 }
 
 // With no CSS rule, pages use the bundled Pico.
@@ -264,6 +291,7 @@ function wireFrame(owner) {
   handleSideButtons(doc);
   handleMenus(doc, owner);
   if (owner === tab) {
+    syncChrome();
     marks = [];
     if (!$('findbar').hidden) search();
   }

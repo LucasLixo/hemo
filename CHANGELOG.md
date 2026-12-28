@@ -15,6 +15,9 @@ The version number lives in `package.json`, `core/Cargo.toml`, `src-tauri/Cargo.
 - `mise run format`, `.editorconfig` and `.gitattributes`
 
 ### Changed
+- Blood Browser v0.1.12
+- The toolbar and the app screens take the colors of the stylesheet in use
+- `mise run build:windows` also works outside Windows, through GitHub Actions
 - DuckDuckGo Lite is the default search engine and Pico the default stylesheet
 - The settings screen is grouped into cards and uses the stylesheet of the pages
 - A tab showing favorites, history or settings is named after that screen
