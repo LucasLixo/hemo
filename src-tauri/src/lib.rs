@@ -1,4 +1,4 @@
-use hemo_core::{apply, cache, blood_args, is_protected, normalize, Effective, Now, Rule, SEARCH};
+use hemo_core::{apply, blood_args, cache, is_protected, normalize, Effective, Now, Rule, SEARCH};
 use serde::{Deserialize, Serialize};
 use std::io::Write;
 use std::path::PathBuf;
@@ -31,7 +31,11 @@ const PAGE_MAX_AGE: Duration = Duration::from_secs(60 * 60);
 
 impl Data {
     fn cache_limit(&self) -> u64 {
-        let mb = if self.cache_mb == 0 { DEFAULT_CACHE_MB } else { self.cache_mb.min(1024) };
+        let mb = if self.cache_mb == 0 {
+            DEFAULT_CACHE_MB
+        } else {
+            self.cache_mb.min(1024)
+        };
         u64::from(mb) * 1024 * 1024
     }
 }
@@ -97,7 +101,9 @@ fn load(app: AppHandle) -> Result<Data, String> {
 fn write_json<T: Serialize>(file: PathBuf, value: &T) -> Result<(), String> {
     let tmp = file.with_extension("tmp");
     let json = serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?;
-    std::fs::write(&tmp, json).and_then(|_| std::fs::rename(&tmp, &file)).map_err(|e| e.to_string())
+    std::fs::write(&tmp, json)
+        .and_then(|_| std::fs::rename(&tmp, &file))
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -149,7 +155,10 @@ fn write_to_chosen(app: &AppHandle, name: &str, bytes: &[u8]) -> Result<bool, St
     };
     let mut options = OpenOptions::new();
     options.write(true).create(true).truncate(true);
-    app.fs().open(path, options).and_then(|mut file| file.write_all(bytes)).map_err(|e| e.to_string())?;
+    app.fs()
+        .open(path, options)
+        .and_then(|mut file| file.write_all(bytes))
+        .map_err(|e| e.to_string())?;
     Ok(true)
 }
 
@@ -243,8 +252,11 @@ fn resolve(app: &AppHandle, rules: &[Rule], url: &str) -> Result<(Effective, Opt
         let stamp = std::time::UNIX_EPOCH.elapsed().map_err(|e| e.to_string())?.as_nanos();
         let file = Fetched(dir.join(format!("page-{stamp}.html")));
         let base = eff.url.replace('"', "%22").replace('&', "&amp;");
-        std::fs::write(&file.0, format!("<!doctype html><meta charset=\"utf-8\"><base href=\"{base}\">{body}"))
-            .map_err(|e| e.to_string())?;
+        std::fs::write(
+            &file.0,
+            format!("<!doctype html><meta charset=\"utf-8\"><base href=\"{base}\">{body}"),
+        )
+        .map_err(|e| e.to_string())?;
         return Ok((eff, Some(file)));
     }
     Err("err.redirects".into())
@@ -281,7 +293,11 @@ fn bundled_blood(app: &AppHandle) -> Result<PathBuf, String> {
 #[cfg(not(any(target_os = "android", all(windows, feature = "portable"))))]
 fn bundled_blood(_app: &AppHandle) -> Result<PathBuf, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    Ok(exe.with_file_name(if cfg!(windows) { "blood-browser.exe" } else { "blood-browser" }))
+    Ok(exe.with_file_name(if cfg!(windows) {
+        "blood-browser.exe"
+    } else {
+        "blood-browser"
+    }))
 }
 
 /// Android only executes files from the native library directory, so Blood ships as
@@ -290,7 +306,11 @@ fn bundled_blood(_app: &AppHandle) -> Result<PathBuf, String> {
 fn bundled_blood(_app: &AppHandle) -> Result<PathBuf, String> {
     let maps = std::fs::read_to_string("/proc/self/maps").map_err(|e| e.to_string())?;
     maps.lines()
-        .find_map(|line| line.find('/').map(|at| &line[at..]).filter(|path| path.ends_with("/libhemo_lib.so")))
+        .find_map(|line| {
+            line.find('/')
+                .map(|at| &line[at..])
+                .filter(|path| path.ends_with("/libhemo_lib.so"))
+        })
         .map(|path| PathBuf::from(path).with_file_name("libblood.so"))
         .ok_or_else(|| "err.blood_missing".to_string())
 }
@@ -319,7 +339,11 @@ fn run_blood(app: &AppHandle, args: &[String]) -> Result<Vec<u8>, String> {
     if !out.status.success() {
         let message = String::from_utf8_lossy(&out.stderr).trim().to_string();
         // A killed process says nothing; report how it ended.
-        return Err(if message.is_empty() { format!("err.blood|{}", out.status) } else { message });
+        return Err(if message.is_empty() {
+            format!("err.blood|{}", out.status)
+        } else {
+            message
+        });
     }
     Ok(out.stdout)
 }
@@ -336,8 +360,15 @@ fn css(app: &AppHandle, data: &Data, source: &str) -> Result<String, String> {
             return Ok(cached);
         }
     }
-    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(15))).build().into();
-    let body = agent.get(source).call().and_then(|mut r| r.body_mut().read_to_string()).map_err(|e| e.to_string())?;
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(15)))
+        .build()
+        .into();
+    let body = agent
+        .get(source)
+        .call()
+        .and_then(|mut r| r.body_mut().read_to_string())
+        .map_err(|e| e.to_string())?;
     if !data.disable_cache {
         cache::write(&dir, &name, body.as_bytes(), data.cache_limit());
     }
@@ -348,16 +379,30 @@ fn show(app: &AppHandle, data: &Data, page: Cached, mut warnings: Vec<String>) -
     let mut sheets = |sources: &[String]| {
         sources
             .iter()
-            .filter_map(|s| css(app, data, s).map_err(|e| warnings.push(format!("warn.css|{s}: {e}"))).ok())
+            .filter_map(|s| {
+                css(app, data, s)
+                    .map_err(|e| warnings.push(format!("warn.css|{s}: {e}")))
+                    .ok()
+            })
             .collect::<Vec<_>>()
     };
     // Sites with no CSS rule get the style chosen in the settings.
     let chosen = |rules: &[String], style: &String| {
-        if rules.is_empty() && !style.is_empty() { vec![style.clone()] } else { rules.to_vec() }
+        if rules.is_empty() && !style.is_empty() {
+            vec![style.clone()]
+        } else {
+            rules.to_vec()
+        }
     };
     let css_light = sheets(&chosen(&page.css_light, &data.style_light));
     let css_dark = sheets(&chosen(&page.css_dark, &data.style_dark));
-    Page { url: page.url, markdown: page.markdown, css_light, css_dark, warnings }
+    Page {
+        url: page.url,
+        markdown: page.markdown,
+        css_light,
+        css_dark,
+        warnings,
+    }
 }
 
 /// `reload` skips the cached copy and replaces it.
@@ -387,7 +432,11 @@ fn load_page(app: &AppHandle, input: &str, reload: bool) -> Result<Page, String>
     let ok = (200..300).contains(&result.status);
     let page = Cached {
         key,
-        url: if fetched.is_none() && result.url.starts_with("http") { result.url } else { eff.url.clone() },
+        url: if fetched.is_none() && result.url.starts_with("http") {
+            result.url
+        } else {
+            eff.url.clone()
+        },
         markdown: result.content,
         css_light: eff.css_light.clone(),
         css_dark: eff.css_dark.clone(),
@@ -400,7 +449,11 @@ fn load_page(app: &AppHandle, input: &str, reload: bool) -> Result<Page, String>
             let _ = std::fs::remove_file(dir.join(&name));
         }
     }
-    let warnings = if fetched.is_some() { vec!["warn.protected".to_string()] } else { Vec::new() };
+    let warnings = if fetched.is_some() {
+        vec!["warn.protected".to_string()]
+    } else {
+        Vec::new()
+    };
     Ok(show(app, &data, page, warnings))
 }
 
@@ -417,14 +470,32 @@ fn save_download(app: &AppHandle, input: &str, format: &str) -> Result<String, S
     let (eff, fetched) = resolve(app, &data.rules, &normalize(input, &data.search)?)?;
     // Android apps cannot write to a folder the user can browse, so the file is built in the
     // cache and then copied to wherever the system dialog says.
-    let dir = if cfg!(target_os = "android") { app.path().app_cache_dir() } else { app.path().download_dir() }
-        .map_err(|e| e.to_string())?;
+    let dir = if cfg!(target_os = "android") {
+        app.path().app_cache_dir()
+    } else {
+        app.path().download_dir()
+    }
+    .map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let name: String = eff.url.split("://").last().unwrap_or("page")
-        .chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).take(60).collect();
+    let name: String = eff
+        .url
+        .split("://")
+        .last()
+        .unwrap_or("page")
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+        .take(60)
+        .collect();
     let name = name.trim_matches('-');
     // Never overwrite an earlier download.
-    let file = (0..).map(|n| dir.join(if n == 0 { format!("{name}.{ext}") } else { format!("{name}-{n}.{ext}") }))
+    let file = (0..)
+        .map(|n| {
+            dir.join(if n == 0 {
+                format!("{name}.{ext}")
+            } else {
+                format!("{name}-{n}.{ext}")
+            })
+        })
         .find(|f| !f.exists())
         .ok_or("err.name")?;
     let mut args = args_for(command, &eff, &fetched)?;
@@ -441,7 +512,11 @@ fn save_download(app: &AppHandle, input: &str, format: &str) -> Result<String, S
         let bytes = std::fs::read(&file).map_err(|e| e.to_string());
         let _ = std::fs::remove_file(&file);
         let name = file.file_name().and_then(|n| n.to_str()).unwrap_or("page");
-        return Ok(if write_to_chosen(app, name, &bytes?)? { name.to_string() } else { String::new() });
+        return Ok(if write_to_chosen(app, name, &bytes?)? {
+            name.to_string()
+        } else {
+            String::new()
+        });
     }
     Ok(file.to_string_lossy().into_owned())
 }
@@ -455,7 +530,9 @@ async fn style_sheet(app: AppHandle, dark: bool) -> Result<Option<String>, Strin
         if source.is_empty() {
             return Ok(None);
         }
-        css(&app, &data, source).map(Some).map_err(|e| format!("warn.css|{source}: {e}"))
+        css(&app, &data, source)
+            .map(Some)
+            .map_err(|e| format!("warn.css|{source}: {e}"))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -463,12 +540,16 @@ async fn style_sheet(app: AppHandle, dark: bool) -> Result<Option<String>, Strin
 
 #[tauri::command]
 async fn open_page(app: AppHandle, input: String, reload: bool) -> Result<Page, String> {
-    tauri::async_runtime::spawn_blocking(move || load_page(&app, &input, reload)).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || load_page(&app, &input, reload))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
 async fn download(app: AppHandle, url: String, format: String) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || save_download(&app, &url, &format)).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || save_download(&app, &url, &format))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -476,7 +557,18 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .invoke_handler(tauri::generate_handler![load, save, load_history, save_history, clear_cache, style_sheet, open_page, download, export_settings, import_settings])
+        .invoke_handler(tauri::generate_handler![
+            load,
+            save,
+            load_history,
+            save_history,
+            clear_cache,
+            style_sheet,
+            open_page,
+            download,
+            export_settings,
+            import_settings
+        ])
         .run(tauri::generate_context!())
         .expect("failed to start Hemo");
 }

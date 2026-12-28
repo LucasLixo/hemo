@@ -11,7 +11,18 @@ const $ = (id) => document.getElementById(id) ?? configDoc.getElementById(id);
 const md = window.markdownit({ html: false, linkify: true });
 const system = matchMedia('(prefers-color-scheme: dark)');
 
-let data = { favorites: [], rules: [], search: '', theme: '', language: '', disable_history: false, disable_cache: false, cache_mb: 0, style_light: '', style_dark: '' };
+let data = {
+  favorites: [],
+  rules: [],
+  search: '',
+  theme: '',
+  language: '',
+  disable_history: false,
+  disable_cache: false,
+  cache_mb: 0,
+  style_light: '',
+  style_dark: '',
+};
 let visits = []; // newest first
 // Each tab keeps its own iframe, so switching keeps the scroll position and playing media.
 let tabs = [];
@@ -28,7 +39,9 @@ function iconButton(name, title, className = '') {
   button.setAttribute('aria-label', title);
   return button;
 }
-const status = (text) => { $('status').textContent = text; };
+const status = (text) => {
+  $('status').textContent = text;
+};
 const fail = (error) => status(translate(lang, String(error)));
 
 function applyLanguage() {
@@ -40,7 +53,8 @@ function applyLanguage() {
       node.title = t(node.dataset.i18nTitle);
       node.setAttribute('aria-label', node.title);
     }
-    for (const node of doc.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = t(node.dataset.i18nPlaceholder);
+    for (const node of doc.querySelectorAll('[data-i18n-placeholder]'))
+      node.placeholder = t(node.dataset.i18nPlaceholder);
   }
   $('config').title = t('settings');
   for (const each of tabs) each.frame.title = t('page');
@@ -49,13 +63,25 @@ function applyLanguage() {
 
 let loadError = ''; // if the file is unreadable, nothing is written over it
 const persist = async () => {
-  if (loadError) { fail(loadError); return false; }
-  try { await invoke('save', { data }); return true; } catch (e) { fail(e); return false; }
+  if (loadError) {
+    fail(loadError);
+    return false;
+  }
+  try {
+    await invoke('save', { data });
+    return true;
+  } catch (e) {
+    fail(e);
+    return false;
+  }
 };
 
 // The main heading names the page; section headings often come before it in menus.
-const titleOf = (page) => (page.markdown.match(/^# +(.+)$/m) ?? page.markdown.match(/^#{2,3} +(.+)$/m))?.[1]
-  .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') || new URL(page.url).hostname;
+const titleOf = (page) =>
+  (page.markdown.match(/^# +(.+)$/m) ?? page.markdown.match(/^#{2,3} +(.+)$/m))?.[1].replace(
+    /\[([^\]]*)\]\([^)]*\)/g,
+    '$1',
+  ) || new URL(page.url).hostname;
 
 // A tab is named after what it shows: a screen of the app, or its page.
 function tabTitle(each) {
@@ -70,7 +96,7 @@ function renderTabs() {
     item.className = each === tab ? 'tab active' : 'tab';
     const name = Object.assign(document.createElement('button'), {
       textContent: tabTitle(each),
-      title: each === tab && panel ? '' : each.page?.url ?? '',
+      title: each === tab && panel ? '' : (each.page?.url ?? ''),
     });
     name.addEventListener('click', () => select(each));
     const close = iconButton('close', t('close_tab'));
@@ -149,14 +175,19 @@ async function styleSettings() {
   const request = ++styleRequest;
   const isDark = dark();
   let sheet;
-  try { sheet = await invoke('style_sheet', { dark: isDark }); } catch (error) { fail(error); }
-  const css = sheet || await defaultCss();
+  try {
+    sheet = await invoke('style_sheet', { dark: isDark });
+  } catch (error) {
+    fail(error);
+  }
+  const css = sheet || (await defaultCss());
   if (request !== styleRequest) return; // a newer choice is on its way
   const root = configDoc.documentElement;
   root.dataset.theme = isDark ? 'dark' : 'light';
   $('theme-css').textContent = forceScheme(css, isDark);
   // The save bar covers what scrolls under it with the background of the stylesheet.
-  const background = [configDoc.body, root].map((node) => getComputedStyle(node).backgroundColor)
+  const background = [configDoc.body, root]
+    .map((node) => getComputedStyle(node).backgroundColor)
     .find((color) => color !== 'rgba(0, 0, 0, 0)');
   root.style.setProperty('--app-bg', background ?? (isDark ? '#17171a' : '#fff'));
 }
@@ -204,8 +235,13 @@ function showLink(url) {
 
 function hintLinks(doc) {
   const linkOf = (node) => node?.closest?.('a[href]');
-  const enter = (event) => { const link = linkOf(event.target); if (link) showLink(link.getAttribute('href')); };
-  const leave = (event) => { if (linkOf(event.target) && linkOf(event.target) !== linkOf(event.relatedTarget)) showLink(''); };
+  const enter = (event) => {
+    const link = linkOf(event.target);
+    if (link) showLink(link.getAttribute('href'));
+  };
+  const leave = (event) => {
+    if (linkOf(event.target) && linkOf(event.target) !== linkOf(event.relatedTarget)) showLink('');
+  };
   doc.addEventListener('mouseover', enter);
   doc.addEventListener('mouseout', leave);
   doc.addEventListener('focusin', enter);
@@ -236,7 +272,9 @@ function wireFrame(owner) {
     else open(href, undefined, owner);
   };
   doc.addEventListener('click', follow);
-  doc.addEventListener('auxclick', (event) => { if (event.button === 1) follow(event); });
+  doc.addEventListener('auxclick', (event) => {
+    if (event.button === 1) follow(event);
+  });
 }
 
 // The menu of the right button, or of holding a link on a touch screen.
@@ -248,12 +286,17 @@ function closeMenu() {
 
 function openMenu(items, x, y) {
   const menu = $('menu');
-  menu.replaceChildren(...items.map(([label, act, disabled]) => {
-    const button = Object.assign(document.createElement('button'), { textContent: t(label), disabled: !!disabled });
-    button.setAttribute('role', 'menuitem');
-    button.addEventListener('click', () => { closeMenu(); act(); });
-    return button;
-  }));
+  menu.replaceChildren(
+    ...items.map(([label, act, disabled]) => {
+      const button = Object.assign(document.createElement('button'), { textContent: t(label), disabled: !!disabled });
+      button.setAttribute('role', 'menuitem');
+      button.addEventListener('click', () => {
+        closeMenu();
+        act();
+      });
+      return button;
+    }),
+  );
   menu.hidden = false;
   // Kept inside the window.
   menu.style.left = `${Math.max(4, Math.min(x, innerWidth - menu.offsetWidth - 4))}px`;
@@ -296,7 +339,14 @@ function onContextMenu(event, owner) {
   let items;
   if (link && /^https?:/i.test(href)) items = linkItems(href, link.textContent.trim(), owner);
   // Elsewhere the system menu stays where it is needed: to copy, paste or select text.
-  else if (!onAndroid && tab.page && !panel && !event.target.closest?.('input, textarea') && !String(doc.getSelection())) items = pageItems();
+  else if (
+    !onAndroid &&
+    tab.page &&
+    !panel &&
+    !event.target.closest?.('input, textarea') &&
+    !String(doc.getSelection())
+  )
+    items = pageItems();
   else return;
   event.preventDefault();
   // Inside a frame, the pointer is counted from the corner of the frame.
@@ -307,7 +357,9 @@ function onContextMenu(event, owner) {
 // Also closes the menu when the press lands elsewhere.
 function handleMenus(doc, owner) {
   doc.addEventListener('contextmenu', (event) => onContextMenu(event, owner ?? tab));
-  doc.addEventListener('pointerdown', (event) => { if (!$('menu').contains(event.target)) closeMenu(); });
+  doc.addEventListener('pointerdown', (event) => {
+    if (!$('menu').contains(event.target)) closeMenu();
+  });
   doc.addEventListener('scroll', closeMenu, true);
 }
 
@@ -329,7 +381,7 @@ async function open(input, move, target = tab, reload = false) {
   setStatus(t('loading'));
   $('address').blur(); // closes the on-screen keyboard
   try {
-    const result = playerPage(input) ?? await invoke('open_page', { input, reload });
+    const result = playerPage(input) ?? (await invoke('open_page', { input, reload }));
     if (current !== target.request) return; // a newer request took over
     if (move === 'back') {
       target.back.pop();
@@ -359,19 +411,24 @@ function updateStar() {
 }
 
 function renderFavorites() {
-  $('favorites').replaceChildren(...data.favorites.map((favorite) => {
-    const item = document.createElement('li');
-    const link = Object.assign(document.createElement('a'), { href: favorite.url, textContent: favorite.title });
-    link.addEventListener('click', (e) => { e.preventDefault(); open(favorite.url); });
-    const remove = iconButton('close', t('remove'));
-    remove.addEventListener('click', () => {
-      data.favorites = data.favorites.filter((f) => f !== favorite);
-      persist();
-      refresh();
-    });
-    item.append(link, remove);
-    return item;
-  }));
+  $('favorites').replaceChildren(
+    ...data.favorites.map((favorite) => {
+      const item = document.createElement('li');
+      const link = Object.assign(document.createElement('a'), { href: favorite.url, textContent: favorite.title });
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        open(favorite.url);
+      });
+      const remove = iconButton('close', t('remove'));
+      remove.addEventListener('click', () => {
+        data.favorites = data.favorites.filter((f) => f !== favorite);
+        persist();
+        refresh();
+      });
+      item.append(link, remove);
+      return item;
+    }),
+  );
   $('empty').hidden = data.favorites.length > 0;
 }
 
@@ -410,23 +467,28 @@ function record(page) {
 }
 
 function renderHistory() {
-  $('visits').replaceChildren(...visits.map((visit) => {
-    const item = document.createElement('li');
-    const link = Object.assign(document.createElement('a'), { href: visit.url });
-    const detail = document.createElement('small');
-    detail.textContent = `${new Date(visit.time).toLocaleString(lang)} · ${visit.url}`;
-    link.append(visit.title, document.createElement('br'), detail);
-    // A history entry always opens in a tab of its own.
-    link.addEventListener('click', (e) => { e.preventDefault(); newTab(visit.url); });
-    const remove = iconButton('close', t('remove'));
-    remove.addEventListener('click', () => {
-      visits.splice(visits.indexOf(visit), 1);
-      saveHistory();
-      renderHistory();
-    });
-    item.append(link, remove);
-    return item;
-  }));
+  $('visits').replaceChildren(
+    ...visits.map((visit) => {
+      const item = document.createElement('li');
+      const link = Object.assign(document.createElement('a'), { href: visit.url });
+      const detail = document.createElement('small');
+      detail.textContent = `${new Date(visit.time).toLocaleString(lang)} · ${visit.url}`;
+      link.append(visit.title, document.createElement('br'), detail);
+      // A history entry always opens in a tab of its own.
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        newTab(visit.url);
+      });
+      const remove = iconButton('close', t('remove'));
+      remove.addEventListener('click', () => {
+        visits.splice(visits.indexOf(visit), 1);
+        saveHistory();
+        renderHistory();
+      });
+      item.append(link, remove);
+      return item;
+    }),
+  );
   $('no-visits').hidden = visits.length > 0;
   $('clear-history').hidden = !visits.length;
 }
@@ -466,18 +528,28 @@ function addRule(rule = {}, open = false) {
   for (const label of node.querySelectorAll('[data-i18n]')) label.textContent = t(label.dataset.i18n);
   node.open = open;
   const pattern = node.querySelector('[name="pattern"]');
-  const name = () => { node.querySelector('summary').textContent = pattern.value.trim() || t('new_rule'); };
+  const name = () => {
+    node.querySelector('summary').textContent = pattern.value.trim() || t('new_rule');
+  };
   pattern.addEventListener('input', name);
   name();
   const preset = node.querySelector('[data-preset]');
   const [light, dark_] = ['css_light', 'css_dark'].map((name) => node.querySelector(`[name="${name}"]`));
-  fillPresets(preset, RULE_STYLES, RULE_STYLES.findIndex((s) => s.light === light.value && s.dark === dark_.value), true);
+  fillPresets(
+    preset,
+    RULE_STYLES,
+    RULE_STYLES.findIndex((s) => s.light === light.value && s.dark === dark_.value),
+    true,
+  );
   preset.addEventListener('change', () => {
     const chosen = RULE_STYLES[preset.value || -1];
     if (chosen) [light.value, dark_.value] = [chosen.light, chosen.dark];
   });
   // Icon buttons: the name is set here, since `data-i18n` would replace the icon with text.
-  for (const [act, key] of [['up', 'move_up'], ['down', 'move_down']]) {
+  for (const [act, key] of [
+    ['up', 'move_up'],
+    ['down', 'move_down'],
+  ]) {
     const button = node.querySelector(`[data-act="${act}"]`);
     button.title = t(key);
     button.setAttribute('aria-label', button.title);
@@ -498,8 +570,18 @@ $('rules').addEventListener('click', (event) => {
 function fillSettings() {
   $('search').value = data.search;
   const engine = data.search === DEFAULT_SEARCH ? '' : data.search;
-  fillPresets($('engine'), SEARCH_ENGINES, SEARCH_ENGINES.findIndex((e) => e.url === engine), true);
-  fillPresets($('page-style'), STYLES, styleIndex(data.style_light, data.style_dark), styleIndex(data.style_light, data.style_dark) < 0);
+  fillPresets(
+    $('engine'),
+    SEARCH_ENGINES,
+    SEARCH_ENGINES.findIndex((e) => e.url === engine),
+    true,
+  );
+  fillPresets(
+    $('page-style'),
+    STYLES,
+    styleIndex(data.style_light, data.style_dark),
+    styleIndex(data.style_light, data.style_dark) < 0,
+  );
   $('language').value = data.language;
   $('keep-history').checked = !data.disable_history;
   $('keep-cache').checked = !data.disable_cache;
@@ -557,9 +639,13 @@ $('save-config').addEventListener('click', async () => {
   data.disable_cache = !$('keep-cache').checked;
   // A whole number from 1 to 1024; anything else is the default.
   data.cache_mb = Math.min(Math.max(Math.trunc(Number($('cache-mb').value)) || 0, 0), 1024);
-  data.rules = [...$('rules').children].map((box) => Object.fromEntries(
-    [...box.querySelectorAll('[name]')].map((f) => [f.name, f.type === 'checkbox' ? f.checked : f.value.trim()]),
-  )).filter((rule) => rule.pattern);
+  data.rules = [...$('rules').children]
+    .map((box) =>
+      Object.fromEntries(
+        [...box.querySelectorAll('[name]')].map((f) => [f.name, f.type === 'checkbox' ? f.checked : f.value.trim()]),
+      ),
+    )
+    .filter((rule) => rule.pattern);
   if (await persist()) {
     applyLanguage();
     styleSettings();
@@ -642,15 +728,17 @@ function onSystemBack() {
 
 function syncBackListener() {
   if (!onAndroid) return;
-  backQueue = backQueue.then(async () => {
-    const wanted = !$('menu').hidden || !$('findbar').hidden || !$('back').disabled;
-    if (wanted && !backListener) backListener = await window.__TAURI__.app.onBackButtonPress(onSystemBack);
-    else if (!wanted && backListener) {
-      const listener = backListener;
-      backListener = null;
-      await listener.unregister();
-    }
-  }).catch(fail);
+  backQueue = backQueue
+    .then(async () => {
+      const wanted = !$('menu').hidden || !$('findbar').hidden || !$('back').disabled;
+      if (wanted && !backListener) backListener = await window.__TAURI__.app.onBackButtonPress(onSystemBack);
+      else if (!wanted && backListener) {
+        const listener = backListener;
+        backListener = null;
+        await listener.unregister();
+      }
+    })
+    .catch(fail);
 }
 
 function onKey(event) {
@@ -687,15 +775,25 @@ function onKey(event) {
 document.addEventListener('keydown', onKey);
 $('find').addEventListener('click', openFind);
 $('needle').addEventListener('input', search);
-$('findbar').addEventListener('submit', (e) => { e.preventDefault(); showMark(currentMark + 1); });
+$('findbar').addEventListener('submit', (e) => {
+  e.preventDefault();
+  showMark(currentMark + 1);
+});
 $('find-previous').addEventListener('click', () => showMark(currentMark - 1));
 $('find-close').addEventListener('click', closeFind);
 
-$('bar').addEventListener('submit', (e) => { e.preventDefault(); open($('address').value, undefined, tab, true); });
+$('bar').addEventListener('submit', (e) => {
+  e.preventDefault();
+  open($('address').value, undefined, tab, true);
+});
 $('home').addEventListener('click', () => home());
 $('back').addEventListener('click', goBack);
 $('forward').addEventListener('click', goForward);
-$('theme').addEventListener('click', () => { data.theme = dark() ? 'light' : 'dark'; persist(); applyTheme(); });
+$('theme').addEventListener('click', () => {
+  data.theme = dark() ? 'light' : 'dark';
+  persist();
+  applyTheme();
+});
 system.addEventListener('change', applyTheme);
 
 $('star').addEventListener('click', () => {
@@ -744,9 +842,21 @@ invoke('load_history').then(
     visits = visits.concat(loaded); // newest first
     if (panel === 'history') renderHistory();
   },
-  (e) => { historyError = String(e); fail(e); },
+  (e) => {
+    historyError = String(e);
+    fail(e);
+  },
 );
 invoke('load').then(
-  (loaded) => { data = loaded; applyLanguage(); applyTheme(); refresh(); },
-  (e) => { loadError = String(e); tab.status = translate(lang, loadError); refresh(); },
+  (loaded) => {
+    data = loaded;
+    applyLanguage();
+    applyTheme();
+    refresh();
+  },
+  (e) => {
+    loadError = String(e);
+    tab.status = translate(lang, loadError);
+    refresh();
+  },
 );

@@ -31,8 +31,10 @@ const RULE_STYLES = [style('Pico', '@picocss/pico@2.1.1/css/pico.classless.min.c
 
 // Some stylesheets follow the system theme; this makes them follow the theme of the app.
 function forceScheme(css, dark) {
-  return css.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/gi,
-    (_, scheme) => ((scheme.toLowerCase() === 'dark') === dark ? '(min-width: 0px)' : '(min-width: 1000000px)'));
+  return css.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/gi, (_, scheme) =>
+    (scheme.toLowerCase() === 'dark') === dark ? '(min-width: 0px)' : '(min-width: 1000000px)',
+  );
 }
 
-if (typeof module !== 'undefined') module.exports = { SEARCH_ENGINES, DEFAULT_SEARCH, STYLES, RULE_STYLES, forceScheme };
+if (typeof module !== 'undefined')
+  module.exports = { SEARCH_ENGINES, DEFAULT_SEARCH, STYLES, RULE_STYLES, forceScheme };

@@ -33,7 +33,9 @@ if [ "${1:-}" != release ]; then
 fi
 
 keystore=${HEMO_KEYSTORE:-$HOME/.config/hemo/release.jks}
-[ -f "$keystore" ] || { echo "no signing key at $keystore (see README)" >&2; exit 1; }
+[ -f "$keystore" ] || {
+    echo "no signing key at $keystore (see README)" >&2; exit 1
+}
 # libblood.so is an executable that only looks like a library: leave it exactly as built.
 grep -q 'libblood.so")' "$gradle" ||
     sed -i 's/jniLibs.useLegacyPackaging = true/jniLibs.useLegacyPackaging = true; jniLibs.keepDebugSymbols.add("**\/libblood.so")/' "$gradle"

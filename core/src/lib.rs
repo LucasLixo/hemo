@@ -14,7 +14,9 @@ fn unwrap_redirect(url: Url) -> Url {
     let host = url.host_str().unwrap_or("");
     if (host == "bing.com" || host == "www.bing.com") && url.path() == "/ck/a" {
         // `u` is "a1" followed by the target in unpadded base64url.
-        let target = url.query_pairs().find(|(k, _)| k == "u")
+        let target = url
+            .query_pairs()
+            .find(|(k, _)| k == "u")
             .and_then(|(_, v)| URL_SAFE_NO_PAD.decode(v.strip_prefix("a1")?).ok())
             .and_then(|bytes| Url::parse(std::str::from_utf8(&bytes).ok()?).ok());
         if let Some(target) = target.filter(|t| matches!(t.scheme(), "http" | "https")) {
@@ -22,7 +24,10 @@ fn unwrap_redirect(url: Url) -> Url {
         }
     }
     if (host == "duckduckgo.com" || host.ends_with(".duckduckgo.com")) && url.path() == "/l/" {
-        let target = url.query_pairs().find(|(k, _)| k == "uddg").and_then(|(_, v)| Url::parse(&v).ok());
+        let target = url
+            .query_pairs()
+            .find(|(k, _)| k == "uddg")
+            .and_then(|(_, v)| Url::parse(&v).ok());
         if let Some(target) = target.filter(|t| matches!(t.scheme(), "http" | "https")) {
             return target;
         }
@@ -68,16 +73,23 @@ pub fn normalize(input: &str, search: &str) -> Result<String, String> {
     }
     let lower = text.to_ascii_lowercase();
     if lower.starts_with("http://") || lower.starts_with("https://") {
-        return Url::parse(text).map(|u| unwrap_redirect(u).into()).map_err(|e| format!("err.invalid|{e}"));
+        return Url::parse(text)
+            .map(|u| unwrap_redirect(u).into())
+            .map_err(|e| format!("err.invalid|{e}"));
     }
-    if ["file:", "data:", "javascript:", "about:", "ftp:"].iter().any(|s| lower.starts_with(s)) {
+    if ["file:", "data:", "javascript:", "about:", "ftp:"]
+        .iter()
+        .any(|s| lower.starts_with(s))
+    {
         return Err("err.scheme".into());
     }
     let host = text.split(['/', '?', '#']).next().unwrap_or("");
     let looks_like_host = !text.contains(char::is_whitespace)
         && (host.contains('.') || host == "localhost" || host.starts_with("localhost:"));
     if looks_like_host {
-        return Url::parse(&format!("https://{text}")).map(|u| unwrap_redirect(u).into()).map_err(|e| format!("err.invalid|{e}"));
+        return Url::parse(&format!("https://{text}"))
+            .map(|u| unwrap_redirect(u).into())
+            .map_err(|e| format!("err.invalid|{e}"));
     }
     let query: String = url::form_urlencoded::byte_serialize(text.as_bytes()).collect();
     let template = if search.contains("%s") { search } else { SEARCH };
@@ -146,8 +158,10 @@ pub fn apply(rules: &[Rule], url: &str, now: &Now) -> Result<Effective, String> 
         }
         let (light, dark) = (rule.css_light.trim(), rule.css_dark.trim());
         // A single stylesheet serves both themes.
-        for (list, css) in [(&mut out.css_light, if light.is_empty() { dark } else { light }),
-                            (&mut out.css_dark, if dark.is_empty() { light } else { dark })] {
+        for (list, css) in [
+            (&mut out.css_light, if light.is_empty() { dark } else { light }),
+            (&mut out.css_dark, if dark.is_empty() { light } else { dark }),
+        ] {
             if !css.is_empty() {
                 list.push(css.to_string());
             }
@@ -168,7 +182,9 @@ pub fn apply(rules: &[Rule], url: &str, now: &Now) -> Result<Effective, String> 
 /// Blood forwards headers to other domains (scripts, redirects and meta refresh).
 /// Only these may be given to it; with any other, the app fetches the page itself.
 pub fn is_protected(eff: &Effective) -> bool {
-    eff.headers.iter().any(|(k, _)| !["accept", "accept-language", "dnt"].contains(&k.to_ascii_lowercase().as_str()))
+    eff.headers
+        .iter()
+        .any(|(k, _)| !["accept", "accept-language", "dnt"].contains(&k.to_ascii_lowercase().as_str()))
 }
 
 /// With `file` (page already fetched by the app), Blood gets no headers or cookies.
@@ -185,7 +201,11 @@ pub fn blood_args(command: &str, eff: &Effective, file: Option<&str>) -> Result<
         Ok(())
     };
     let none = Vec::new();
-    let (headers, cookies) = if file.is_some() { (&none, &none) } else { (&eff.headers, &eff.cookies) };
+    let (headers, cookies) = if file.is_some() {
+        (&none, &none)
+    } else {
+        (&eff.headers, &eff.cookies)
+    };
     for (k, v) in headers {
         push("-H", format!("{k}: {v}"))?;
     }
@@ -203,18 +223,27 @@ mod tests {
     use super::*;
 
     fn now() -> Now {
-        Now { time: "2026-12-27T22:05:09-03:00".parse().unwrap(), uuid: "0000".into() }
+        Now {
+            time: "2026-12-27T22:05:09-03:00".parse().unwrap(),
+            uuid: "0000".into(),
+        }
     }
 
     fn rule(pattern: &str) -> Rule {
-        Rule { pattern: pattern.into(), ..Rule::default() }
+        Rule {
+            pattern: pattern.into(),
+            ..Rule::default()
+        }
     }
 
     #[test]
     fn normalizes_input() {
         assert_eq!(normalize("example.com/a", SEARCH).unwrap(), "https://example.com/a");
         assert_eq!(normalize("HTTP://example.com", SEARCH).unwrap(), "http://example.com/");
-        assert_eq!(normalize("black cat", SEARCH).unwrap(), "https://lite.duckduckgo.com/lite/?q=black+cat");
+        assert_eq!(
+            normalize("black cat", SEARCH).unwrap(),
+            "https://lite.duckduckgo.com/lite/?q=black+cat"
+        );
         assert!(normalize("file:///etc/passwd", SEARCH).is_err());
         assert!(normalize("javascript:alert(1)", SEARCH).is_err());
     }
@@ -239,7 +268,11 @@ mod tests {
     #[test]
     fn wildcard_matches_host() {
         let u = |s| Url::parse(s).unwrap();
-        assert!(matches("*.google.*/", &u("https://www.google.com.br/search?q=1"), &now()));
+        assert!(matches(
+            "*.google.*/",
+            &u("https://www.google.com.br/search?q=1"),
+            &now()
+        ));
         assert!(matches("*.google.*/", &u("https://google.com/"), &now()));
         assert!(!matches("*.google.*/", &u("https://evil.com/?x=.google.com"), &now()));
         assert!(!matches("*.google.*/", &u("https://notgoogle.com/"), &now()));
@@ -259,16 +292,26 @@ mod tests {
         site.css_light = "site.css".into();
         let eff = apply(&[all.clone(), site.clone()], "https://example.com/?lang=en&q=1", &now()).unwrap();
         assert_eq!(eff.url, "https://example.com/?q=1&lang=pt");
-        assert_eq!(eff.headers, vec![("X-B".into(), "1".into()), ("x-a".into(), "2".into())]);
+        assert_eq!(
+            eff.headers,
+            vec![("X-B".into(), "1".into()), ("x-a".into(), "2".into())]
+        );
         assert_eq!(eff.css_light, ["water.css", "site.css"]);
         assert_eq!(eff.css_dark, ["water.css", "site.css"]);
         site.css_replace = true;
-        assert_eq!(apply(&[all, site], "https://example.com/", &now()).unwrap().css_light, ["site.css"]);
+        assert_eq!(
+            apply(&[all, site], "https://example.com/", &now()).unwrap().css_light,
+            ["site.css"]
+        );
     }
 
     #[test]
     fn protected_headers_never_reach_blood() {
-        let mut eff = Effective { url: "https://a.com/".into(), headers: vec![("Accept-Language".into(), "pt".into())], ..Effective::default() };
+        let mut eff = Effective {
+            url: "https://a.com/".into(),
+            headers: vec![("Accept-Language".into(), "pt".into())],
+            ..Effective::default()
+        };
         assert!(!is_protected(&eff));
         eff.headers.push(("X-Api".into(), "abc".into()));
         assert!(is_protected(&eff));
@@ -279,7 +322,11 @@ mod tests {
 
     #[test]
     fn rejects_header_injection() {
-        let eff = Effective { url: "https://a.com/".into(), headers: vec![("X".into(), "a\r\nY: b".into())], ..Effective::default() };
+        let eff = Effective {
+            url: "https://a.com/".into(),
+            headers: vec![("X".into(), "a\r\nY: b".into())],
+            ..Effective::default()
+        };
         assert!(blood_args("markdown", &eff, None).is_err());
     }
 

@@ -33,7 +33,10 @@ pub fn write(dir: &Path, name: &str, bytes: &[u8], limit: u64) {
         return;
     }
     let tmp = dir.join(format!("{}.tmp", COUNTER.fetch_add(1, Ordering::Relaxed)));
-    if fs::write(&tmp, bytes).and_then(|_| fs::rename(&tmp, dir.join(name))).is_err() {
+    if fs::write(&tmp, bytes)
+        .and_then(|_| fs::rename(&tmp, dir.join(name)))
+        .is_err()
+    {
         let _ = fs::remove_file(&tmp);
     }
     trim(dir, limit);
@@ -45,7 +48,8 @@ pub fn trim(dir: &Path, limit: u64) {
         .filter_map(|e| {
             let e = e.ok()?;
             let meta = e.metadata().ok()?;
-            meta.is_file().then(|| Some((meta.modified().ok()?, meta.len(), e.path())))?
+            meta.is_file()
+                .then(|| Some((meta.modified().ok()?, meta.len(), e.path())))?
         })
         .collect();
     // Newest first: everything past the limit goes.

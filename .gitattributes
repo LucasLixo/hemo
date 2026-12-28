@@ -1,2 +1,29 @@
-*.sh text eol=lf
-BLOOD_VERSION text eol=lf
+# Text is stored and checked out with LF on every system, as .editorconfig asks.
+* text=auto eol=lf
+
+*.rs text diff=rust
+*.html text diff=html
+*.css text diff=css
+*.md text diff=markdown
+*.sh text diff=bash
+*.js text
+*.mjs text
+*.json text
+*.yml text
+*.toml text
+*.ps1 text
+*.c text
+*.txt text
+*.svg text
+*.desktop text
+BLOOD_VERSION text
+
+# A patch must keep the exact bytes of the files it changes.
+*.patch -text
+
+*.png binary
+*.ico binary
+
+# Written by tools.
+Cargo.lock linguist-generated
+package-lock.json linguist-generated

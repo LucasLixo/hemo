@@ -5,6 +5,7 @@ node = "24.24.0"
 java = "openjdk-21.0.2"
 android_sdk = "24.0"
 blood = "0.0.21"
+shfmt = "3.15.0"
 
 [env]
 _.path = ["node_modules/.bin"]
@@ -14,6 +15,12 @@ description = "Dependencies, Blood Browser and UI vendor files"
 tools = { node = "{{vars.node}}" }
 run = ["git submodule update --init", "npm ci", "scripts/fetch-blood.sh", "scripts/vendor-ui.sh"]
 run_windows = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup.ps1"
+
+# Indentation and line width come from .editorconfig.
+[tasks.format]
+description = "Format Rust, JavaScript, CSS, HTML, JSON, YAML and shell files"
+tools = { rust = "{{vars.rust}}", node = "{{vars.node}}", shfmt = "{{vars.shfmt}}" }
+run = ["cargo fmt --all", "npm ci", "prettier --write .", "shfmt -w scripts"]
 
 # Changes files but never commits; build everything before committing.
 [tasks.update]

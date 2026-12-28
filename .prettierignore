@@ -1,0 +1,9 @@
+# Generated, vendored or written by hand.
+build/
+target/
+src-tauri/gen/
+ui/vendor/
+vendor/
+graphify-out/
+package-lock.json
+*.md

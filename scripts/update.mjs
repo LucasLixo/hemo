@@ -28,8 +28,9 @@ function setVar(name, value) {
 
 async function updateBlood() {
   run('git submodule update --init');
-  const response = await fetch('https://api.github.com/repos/context-dot-dev/blood-browser/releases/latest',
-    { headers: { 'User-Agent': 'hemo-update' } });
+  const response = await fetch('https://api.github.com/repos/context-dot-dev/blood-browser/releases/latest', {
+    headers: { 'User-Agent': 'hemo-update' },
+  });
   if (!response.ok) throw new Error(`GitHub releases: HTTP ${response.status}`);
   const tag = checked((await response.json()).tag_name, /^v\d+\.\d+\.\d+$/);
   const current = read('BLOOD_VERSION').trim();
@@ -58,15 +59,18 @@ function updateNpm() {
   for (const group of ['dependencies', 'devDependencies']) {
     const wanted = [];
     for (const [name, current] of Object.entries(manifest[group] ?? {})) {
-      const versions = [JSON.parse(output(`npm view ${name} versions --json`))].flat()
+      const versions = [JSON.parse(output(`npm view ${name} versions --json`))]
+        .flat()
         .filter((v) => /^\d+\.\d+\.\d+$/.test(v))
         .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
       const major = current.split('.')[0];
       const best = versions.filter((v) => v.split('.')[0] === major).at(-1);
       if (best && best !== current) wanted.push(`${name}@${best}`);
-      if (versions.at(-1).split('.')[0] !== major) notes.push(`${name}: major ${versions.at(-1)} is available (kept ${major}.x).`);
+      if (versions.at(-1).split('.')[0] !== major)
+        notes.push(`${name}: major ${versions.at(-1)} is available (kept ${major}.x).`);
     }
-    if (wanted.length) run(`npm install --save-exact ${group === 'devDependencies' ? '--save-dev ' : ''}${wanted.join(' ')}`);
+    if (wanted.length)
+      run(`npm install --save-exact ${group === 'devDependencies' ? '--save-dev ' : ''}${wanted.join(' ')}`);
   }
 }
 
@@ -82,6 +86,8 @@ rmSync('src-tauri/gen/android', { recursive: true, force: true });
 run('mise run setup');
 run('mise run test');
 run('git status --short');
-notes.push('Not updated: the {ua_*} browser versions in core/src/vars.rs, Java, Android SDK/NDK and the GNOME runtime of the Flatpak.');
+notes.push(
+  'Not updated: the {ua_*} browser versions in core/src/vars.rs, Java, Android SDK/NDK and the GNOME runtime of the Flatpak.',
+);
 notes.push('Review the diff and build (build, build:flatpak, build:apk) before committing.');
 console.log(`\n${notes.join('\n')}`);

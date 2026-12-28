@@ -3,7 +3,8 @@
   "private": true,
   "version": "0.2.0",
   "devDependencies": {
-    "@tauri-apps/cli": "2.13.1"
+    "@tauri-apps/cli": "2.13.1",
+    "prettier": "3.10.3"
   },
   "dependencies": {
     "@picocss/pico": "2.1.1",

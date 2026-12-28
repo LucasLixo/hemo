@@ -2,7 +2,11 @@
 // `web` tells whether the app is served over http(s): otherwise YouTube refuses the player (error 153).
 function mediaKind(href, web = true) {
   let url;
-  try { url = new URL(href); } catch { return null; }
+  try {
+    url = new URL(href);
+  } catch {
+    return null;
+  }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
   if (/\.(mp4|webm|ogv|mov|m4v)$/i.test(url.pathname)) return 'video';
   if (/\.(mp3|ogg|oga|wav|m4a|aac|flac|opus)$/i.test(url.pathname)) return 'audio';

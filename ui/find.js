@@ -29,15 +29,17 @@ function markMatches(doc, needle) {
   const marks = [];
   for (const node of nodes) {
     // From the last match to the first, so earlier offsets do not move.
-    const inNode = matchOffsets(node.data, needle).reverse().map((at) => {
-      const match = node.splitText(at);
-      match.splitText(needle.length);
-      const mark = doc.createElement('mark');
-      mark.dataset.find = '';
-      match.replaceWith(mark);
-      mark.append(match);
-      return mark;
-    });
+    const inNode = matchOffsets(node.data, needle)
+      .reverse()
+      .map((at) => {
+        const match = node.splitText(at);
+        match.splitText(needle.length);
+        const mark = doc.createElement('mark');
+        mark.dataset.find = '';
+        match.replaceWith(mark);
+        mark.append(match);
+        return mark;
+      });
     marks.push(...inNode.reverse());
   }
   return marks;

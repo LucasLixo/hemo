@@ -42,6 +42,7 @@ without the window frame. The mobile images are from the Android 15 emulator.
 ## Usage
     mise trust                        # each task installs only what it uses
     mise run test
+    mise run format                   # rustfmt, Prettier and shfmt, following .editorconfig
     mise run update                   # newer Blood, Rust, Node and libraries; does not commit
     mise run build:flatpak            # build and install; open with: flatpak run app.hemo.reader
     mise run dev                      # needs webkit2gtk-4.1 on the system

@@ -1,175 +1,338 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Hemo</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <!-- Material Symbols (outlined) by Google, Apache License 2.0: https://github.com/google/material-design-icons -->
-  <svg xmlns="http://www.w3.org/2000/svg" hidden>
-    <symbol id="i-arrow_back" viewBox="0 -960 960 960"><path d="m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z"/></symbol>
-    <symbol id="i-arrow_forward" viewBox="0 -960 960 960"><path d="M647-440H160v-80h487L423-744l57-56 320 320-320 320-57-56 224-224Z"/></symbol>
-    <symbol id="i-home" viewBox="0 -960 960 960"><path d="M240-200h120v-240h240v240h120v-360L480-740 240-560v360Zm-80 80v-480l320-240 320 240v480H520v-240h-80v240H160Zm320-350Z"/></symbol>
-    <symbol id="i-search" viewBox="0 -960 960 960"><path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></symbol>
-    <symbol id="i-star" viewBox="0 -960 960 960"><path d="m354-287 126-76 126 77-33-144 111-96-146-13-58-136-58 135-146 13 111 97-33 143ZM233-120l65-281L80-590l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Zm247-350Z"/></symbol>
-    <symbol id="i-star_fill1" viewBox="0 -960 960 960"><path d="m233-120 65-281L80-590l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Z"/></symbol>
-    <symbol id="i-download" viewBox="0 -960 960 960"><path d="M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z"/></symbol>
-    <symbol id="i-history" viewBox="0 -960 960 960"><path d="M480-120q-138 0-240.5-91.5T122-440h82q14 104 92.5 172T480-200q117 0 198.5-81.5T760-480q0-117-81.5-198.5T480-760q-69 0-129 32t-101 88h110v80H120v-240h80v94q51-64 124.5-99T480-840q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-120Zm112-192L440-464v-216h80v184l128 128-56 56Z"/></symbol>
-    <symbol id="i-contrast" viewBox="0 -960 960 960"><path d="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm40-83q119-15 199.5-104.5T800-480q0-123-80.5-212.5T520-797v634Z"/></symbol>
-    <symbol id="i-settings" viewBox="0 -960 960 960"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm70-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z"/></symbol>
-    <symbol id="i-close" viewBox="0 -960 960 960"><path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/></symbol>
-    <symbol id="i-add" viewBox="0 -960 960 960"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></symbol>
-    <symbol id="i-keyboard_arrow_up" viewBox="0 -960 960 960"><path d="M480-528 296-344l-56-56 240-240 240 240-56 56-184-184Z"/></symbol>
-    <symbol id="i-keyboard_arrow_down" viewBox="0 -960 960 960"><path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z"/></symbol>
-    <symbol id="i-arrow_upward" viewBox="0 -960 960 960"><path d="M440-160v-487L216-423l-56-57 320-320 320 320-56 57-224-224v487h-80Z"/></symbol>
-    <symbol id="i-arrow_downward" viewBox="0 -960 960 960"><path d="M440-800v487L216-537l-56 57 320 320 320-320-56-57-224 224v-487h-80Z"/></symbol>
-  </svg>
-  <nav id="tabs"></nav>
-  <header>
-    <button id="back" data-i18n-title="back"><svg class="icon" aria-hidden="true"><use href="#i-arrow_back"/></svg></button>
-    <button id="forward" data-i18n-title="forward"><svg class="icon" aria-hidden="true"><use href="#i-arrow_forward"/></svg></button>
-    <button id="home" data-i18n-title="home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></button>
-    <form id="bar"><input id="address" data-i18n-placeholder="address" autocomplete="off" spellcheck="false"></form>
-    <button id="find" data-i18n-title="find"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button>
-    <button id="star" data-i18n-title="favorite"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></button>
-    <span class="picker"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><select id="download" data-i18n-title="download">
-      <option value="" data-i18n="download"></option><option value="md">.md</option><option value="html">.html</option>
-      <option value="txt">.txt</option><option value="pdf">.pdf</option><option value="png">.png</option>
-    </select></span>
-    <button id="history-button" data-i18n-title="history"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg></button>
-    <button id="theme" data-i18n-title="theme"><svg class="icon" aria-hidden="true"><use href="#i-contrast"/></svg></button>
-    <button id="settings" data-i18n-title="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
-  </header>
-  <form id="findbar" hidden>
-    <input id="needle" data-i18n-placeholder="find" autocomplete="off" spellcheck="false">
-    <span id="matches"></span>
-    <button type="button" id="find-previous" data-i18n-title="find_previous"><svg class="icon" aria-hidden="true"><use href="#i-keyboard_arrow_up"/></svg></button>
-    <button type="submit" id="find-next" data-i18n-title="find_next"><svg class="icon" aria-hidden="true"><use href="#i-keyboard_arrow_down"/></svg></button>
-    <button type="button" id="find-close" data-i18n-title="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
-  </form>
-  <p id="status" role="status"></p>
-  <div id="menu" role="menu" hidden></div>
-  <main>
-    <section id="start">
-      <h1 data-i18n="favorites">Favorites</h1>
-      <ul id="favorites"></ul>
-      <p id="empty" data-i18n="empty"></p>
-    </section>
-    <div id="frames"></div>
-    <div id="link-hint" hidden></div>
-    <section id="history" hidden>
-      <h1 data-i18n="history">History</h1>
-      <button id="clear-history" data-i18n="clear_history"></button>
-      <ul id="visits"></ul>
-      <p id="no-visits" data-i18n="history_empty"></p>
-    </section>
-    <iframe id="config" hidden></iframe>
-  </main>
-  <!-- A document of its own, so it wears the same stylesheet as the pages. -->
-  <template id="settings-view">
-    <style>
-      /* Only layout: colors, type and controls come from the chosen stylesheet. */
-      main { padding-bottom: 0 !important; }
-      .card { border: 1px solid rgba(128, 128, 128, .35); border-radius: 10px; padding: 8px 14px 12px; margin: 0 0 14px; }
-      .card h2 { font-size: 1.15rem; margin: 6px 0 10px; }
-      label { display: block; margin: 8px 0; }
-      label input:not([type="checkbox"]), label textarea, label select { display: block; width: 100%; }
-      label.check { display: flex; gap: 8px; align-items: flex-start; }
-      label.check input { flex: none; }
-      summary { cursor: pointer; overflow-wrap: anywhere; }
-      code { white-space: normal; overflow-wrap: anywhere; }
-      button { width: auto; margin: 0; }
-      .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-      .rule { border: 1px solid rgba(128, 128, 128, .35); border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; }
-      /* The one button that applies the whole screen stays in sight. */
-      .savebar { position: sticky; bottom: 0; display: flex; justify-content: flex-end; padding: 10px 0; background: var(--app-bg); border-top: 1px solid rgba(128, 128, 128, .35); }
-      .savebar button { min-width: 180px; }
-      .icon { width: 20px; height: 20px; fill: currentColor; vertical-align: middle; pointer-events: none; }
-      [hidden] { display: none !important; }
-    </style>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Hemo</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Material Symbols (outlined) by Google, Apache License 2.0: https://github.com/google/material-design-icons -->
+    <svg xmlns="http://www.w3.org/2000/svg" hidden>
+      <symbol id="i-arrow_back" viewBox="0 -960 960 960">
+        <path d="m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z" />
+      </symbol>
+      <symbol id="i-arrow_forward" viewBox="0 -960 960 960">
+        <path d="M647-440H160v-80h487L423-744l57-56 320 320-320 320-57-56 224-224Z" />
+      </symbol>
+      <symbol id="i-home" viewBox="0 -960 960 960">
+        <path
+          d="M240-200h120v-240h240v240h120v-360L480-740 240-560v360Zm-80 80v-480l320-240 320 240v480H520v-240h-80v240H160Zm320-350Z"
+        />
+      </symbol>
+      <symbol id="i-search" viewBox="0 -960 960 960">
+        <path
+          d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"
+        />
+      </symbol>
+      <symbol id="i-star" viewBox="0 -960 960 960">
+        <path
+          d="m354-287 126-76 126 77-33-144 111-96-146-13-58-136-58 135-146 13 111 97-33 143ZM233-120l65-281L80-590l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Zm247-350Z"
+        />
+      </symbol>
+      <symbol id="i-star_fill1" viewBox="0 -960 960 960">
+        <path d="m233-120 65-281L80-590l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Z" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 -960 960 960">
+        <path
+          d="M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z"
+        />
+      </symbol>
+      <symbol id="i-history" viewBox="0 -960 960 960">
+        <path
+          d="M480-120q-138 0-240.5-91.5T122-440h82q14 104 92.5 172T480-200q117 0 198.5-81.5T760-480q0-117-81.5-198.5T480-760q-69 0-129 32t-101 88h110v80H120v-240h80v94q51-64 124.5-99T480-840q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-120Zm112-192L440-464v-216h80v184l128 128-56 56Z"
+        />
+      </symbol>
+      <symbol id="i-contrast" viewBox="0 -960 960 960">
+        <path
+          d="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm40-83q119-15 199.5-104.5T800-480q0-123-80.5-212.5T520-797v634Z"
+        />
+      </symbol>
+      <symbol id="i-settings" viewBox="0 -960 960 960">
+        <path
+          d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm70-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z"
+        />
+      </symbol>
+      <symbol id="i-close" viewBox="0 -960 960 960">
+        <path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z" />
+      </symbol>
+      <symbol id="i-add" viewBox="0 -960 960 960">
+        <path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z" />
+      </symbol>
+      <symbol id="i-keyboard_arrow_up" viewBox="0 -960 960 960">
+        <path d="M480-528 296-344l-56-56 240-240 240 240-56 56-184-184Z" />
+      </symbol>
+      <symbol id="i-keyboard_arrow_down" viewBox="0 -960 960 960">
+        <path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z" />
+      </symbol>
+      <symbol id="i-arrow_upward" viewBox="0 -960 960 960">
+        <path d="M440-160v-487L216-423l-56-57 320-320 320 320-56 57-224-224v487h-80Z" />
+      </symbol>
+      <symbol id="i-arrow_downward" viewBox="0 -960 960 960">
+        <path d="M440-800v487L216-537l-56 57 320 320 320-320-56-57-224 224v-487h-80Z" />
+      </symbol>
+    </svg>
+    <nav id="tabs"></nav>
+    <header>
+      <button id="back" data-i18n-title="back">
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow_back" /></svg>
+      </button>
+      <button id="forward" data-i18n-title="forward">
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow_forward" /></svg>
+      </button>
+      <button id="home" data-i18n-title="home">
+        <svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>
+      </button>
+      <form id="bar"><input id="address" data-i18n-placeholder="address" autocomplete="off" spellcheck="false" /></form>
+      <button id="find" data-i18n-title="find">
+        <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+      </button>
+      <button id="star" data-i18n-title="favorite">
+        <svg class="icon" aria-hidden="true"><use href="#i-star" /></svg>
+      </button>
+      <span class="picker"
+        ><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg
+        ><select id="download" data-i18n-title="download">
+          <option value="" data-i18n="download"></option>
+          <option value="md">.md</option>
+          <option value="html">.html</option>
+          <option value="txt">.txt</option>
+          <option value="pdf">.pdf</option>
+          <option value="png">.png</option>
+        </select></span
+      >
+      <button id="history-button" data-i18n-title="history">
+        <svg class="icon" aria-hidden="true"><use href="#i-history" /></svg>
+      </button>
+      <button id="theme" data-i18n-title="theme">
+        <svg class="icon" aria-hidden="true"><use href="#i-contrast" /></svg>
+      </button>
+      <button id="settings" data-i18n-title="settings">
+        <svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg>
+      </button>
+    </header>
+    <form id="findbar" hidden>
+      <input id="needle" data-i18n-placeholder="find" autocomplete="off" spellcheck="false" />
+      <span id="matches"></span>
+      <button type="button" id="find-previous" data-i18n-title="find_previous">
+        <svg class="icon" aria-hidden="true"><use href="#i-keyboard_arrow_up" /></svg>
+      </button>
+      <button type="submit" id="find-next" data-i18n-title="find_next">
+        <svg class="icon" aria-hidden="true"><use href="#i-keyboard_arrow_down" /></svg>
+      </button>
+      <button type="button" id="find-close" data-i18n-title="close">
+        <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+      </button>
+    </form>
+    <p id="status" role="status"></p>
+    <div id="menu" role="menu" hidden></div>
     <main>
-      <h1 data-i18n="settings">Settings</h1>
-
-      <div class="card">
-        <h2 data-i18n="section_general">General</h2>
-        <label><span data-i18n="language">Language</span>
-          <select id="language">
-            <option value="" data-i18n="auto">Automatic</option>
-            <option value="en">English</option>
-            <option value="pt-BR">Português (Brasil)</option>
-            <option value="es-ES">Español (España)</option>
-          </select></label>
-      </div>
-
-      <div class="card">
-        <h2 data-i18n="section_search">Search</h2>
-        <label><span data-i18n="engine"></span> <select id="engine"></select></label>
-        <label id="custom-search"><span data-i18n="search_engine"></span> <input id="search" placeholder="https://lite.duckduckgo.com/lite/?q=%s"></label>
-      </div>
-
-      <div class="card">
-        <h2 data-i18n="section_appearance">Appearance</h2>
-        <label><span data-i18n="page_style"></span> <select id="page-style"></select></label>
-      </div>
-
-      <div class="card">
-        <h2 data-i18n="section_privacy">Privacy and storage</h2>
-        <label class="check"><input type="checkbox" id="keep-history"> <span data-i18n="keep_history"></span></label>
-        <label class="check"><input type="checkbox" id="keep-cache"> <span data-i18n="keep_cache"></span></label>
-        <label><span data-i18n="cache_size"></span> <input type="number" id="cache-mb" min="1" max="1024"></label>
-        <button type="button" id="clear-cache" data-i18n="clear_cache"></button>
-      </div>
-
-      <div class="card">
-        <h2 data-i18n="rules"></h2>
-        <details class="help">
-          <summary data-i18n="how_rules">How rules work</summary>
-          <p data-i18n="rules_help"></p>
-          <p data-i18n="headers_help"></p>
-          <p data-i18n="flatpak_help"></p>
-          <p><span data-i18n="variables_help"></span> <code>{url} {origin} {host} {path} {date} {time} {datetime} {timestamp} {http_date} {uuid} {ua_chrome} {ua_firefox} {ua_mobile}</code></p>
-        </details>
-        <div id="rules"></div>
-        <button type="button" id="add-rule" data-i18n="new_rule"></button>
-      </div>
-
-      <div class="card">
-        <h2 data-i18n="backup"></h2>
-        <p data-i18n="backup_help"></p>
-        <div class="actions">
-          <button type="button" id="export" data-i18n="export"></button>
-          <button type="button" id="import" data-i18n="import"></button>
-        </div>
-      </div>
-
-      <div class="savebar"><button type="button" id="save-config" data-i18n="save"></button></div>
+      <section id="start">
+        <h1 data-i18n="favorites">Favorites</h1>
+        <ul id="favorites"></ul>
+        <p id="empty" data-i18n="empty"></p>
+      </section>
+      <div id="frames"></div>
+      <div id="link-hint" hidden></div>
+      <section id="history" hidden>
+        <h1 data-i18n="history">History</h1>
+        <button id="clear-history" data-i18n="clear_history"></button>
+        <ul id="visits"></ul>
+        <p id="no-visits" data-i18n="history_empty"></p>
+      </section>
+      <iframe id="config" hidden></iframe>
     </main>
-  </template>
-  <template id="rule">
-    <details class="rule">
-      <summary></summary>
-      <label><span data-i18n="pattern"></span> <input name="pattern" placeholder="*"></label>
-      <label><span data-i18n="headers"></span> <textarea name="headers"></textarea></label>
-      <label><span data-i18n="cookies"></span> <textarea name="cookies"></textarea></label>
-      <label><span data-i18n="params"></span> <textarea name="params"></textarea></label>
-      <label>User-Agent <input name="user_agent"></label>
-      <label><span data-i18n="css_preset"></span> <select data-preset></select></label>
-      <label><span data-i18n="css_light"></span> <input name="css_light"></label>
-      <label><span data-i18n="css_dark"></span> <input name="css_dark"></label>
-      <label class="check"><input type="checkbox" name="css_replace"> <span data-i18n="css_replace"></span></label>
-      <div class="actions">
-      <button type="button" data-act="up"><svg class="icon" aria-hidden="true"><use href="#i-arrow_upward"/></svg></button> <button type="button" data-act="down"><svg class="icon" aria-hidden="true"><use href="#i-arrow_downward"/></svg></button> <button type="button" data-act="remove" data-i18n="remove"></button>
-      </div>
-    </details>
-  </template>
-  <script src="vendor/markdown-it.min.js"></script>
-  <script src="vendor/purify.min.js"></script>
-  <script src="media.js"></script>
-  <script src="i18n.js"></script>
-  <script src="find.js"></script>
-  <script src="presets.js"></script>
-  <script src="app.js"></script>
-</body>
+    <!-- A document of its own, so it wears the same stylesheet as the pages. -->
+    <template id="settings-view">
+      <style>
+        /* Only layout: colors, type and controls come from the chosen stylesheet. */
+        main {
+          padding-bottom: 0 !important;
+        }
+        .card {
+          border: 1px solid rgba(128, 128, 128, 0.35);
+          border-radius: 10px;
+          padding: 8px 14px 12px;
+          margin: 0 0 14px;
+        }
+        .card h2 {
+          font-size: 1.15rem;
+          margin: 6px 0 10px;
+        }
+        label {
+          display: block;
+          margin: 8px 0;
+        }
+        label input:not([type='checkbox']),
+        label textarea,
+        label select {
+          display: block;
+          width: 100%;
+        }
+        label.check {
+          display: flex;
+          gap: 8px;
+          align-items: flex-start;
+        }
+        label.check input {
+          flex: none;
+        }
+        summary {
+          cursor: pointer;
+          overflow-wrap: anywhere;
+        }
+        code {
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        button {
+          width: auto;
+          margin: 0;
+        }
+        .actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        .rule {
+          border: 1px solid rgba(128, 128, 128, 0.35);
+          border-radius: 8px;
+          padding: 8px 10px;
+          margin: 0 0 10px;
+        }
+        /* The one button that applies the whole screen stays in sight. */
+        .savebar {
+          position: sticky;
+          bottom: 0;
+          display: flex;
+          justify-content: flex-end;
+          padding: 10px 0;
+          background: var(--app-bg);
+          border-top: 1px solid rgba(128, 128, 128, 0.35);
+        }
+        .savebar button {
+          min-width: 180px;
+        }
+        .icon {
+          width: 20px;
+          height: 20px;
+          fill: currentColor;
+          vertical-align: middle;
+          pointer-events: none;
+        }
+        [hidden] {
+          display: none !important;
+        }
+      </style>
+      <main>
+        <h1 data-i18n="settings">Settings</h1>
+
+        <div class="card">
+          <h2 data-i18n="section_general">General</h2>
+          <label
+            ><span data-i18n="language">Language</span>
+            <select id="language">
+              <option value="" data-i18n="auto">Automatic</option>
+              <option value="en">English</option>
+              <option value="pt-BR">Português (Brasil)</option>
+              <option value="es-ES">Español (España)</option>
+            </select></label
+          >
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="section_search">Search</h2>
+          <label
+            ><span data-i18n="engine"></span>
+            <select id="engine"></select
+          ></label>
+          <label id="custom-search"
+            ><span data-i18n="search_engine"></span>
+            <input id="search" placeholder="https://lite.duckduckgo.com/lite/?q=%s"
+          /></label>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="section_appearance">Appearance</h2>
+          <label
+            ><span data-i18n="page_style"></span>
+            <select id="page-style"></select
+          ></label>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="section_privacy">Privacy and storage</h2>
+          <label class="check"
+            ><input type="checkbox" id="keep-history" /> <span data-i18n="keep_history"></span
+          ></label>
+          <label class="check"><input type="checkbox" id="keep-cache" /> <span data-i18n="keep_cache"></span></label>
+          <label><span data-i18n="cache_size"></span> <input type="number" id="cache-mb" min="1" max="1024" /></label>
+          <button type="button" id="clear-cache" data-i18n="clear_cache"></button>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="rules"></h2>
+          <details class="help">
+            <summary data-i18n="how_rules">How rules work</summary>
+            <p data-i18n="rules_help"></p>
+            <p data-i18n="headers_help"></p>
+            <p data-i18n="flatpak_help"></p>
+            <p>
+              <span data-i18n="variables_help"></span>
+              <code
+                >{url} {origin} {host} {path} {date} {time} {datetime} {timestamp} {http_date} {uuid} {ua_chrome}
+                {ua_firefox} {ua_mobile}</code
+              >
+            </p>
+          </details>
+          <div id="rules"></div>
+          <button type="button" id="add-rule" data-i18n="new_rule"></button>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="backup"></h2>
+          <p data-i18n="backup_help"></p>
+          <div class="actions">
+            <button type="button" id="export" data-i18n="export"></button>
+            <button type="button" id="import" data-i18n="import"></button>
+          </div>
+        </div>
+
+        <div class="savebar"><button type="button" id="save-config" data-i18n="save"></button></div>
+      </main>
+    </template>
+    <template id="rule">
+      <details class="rule">
+        <summary></summary>
+        <label><span data-i18n="pattern"></span> <input name="pattern" placeholder="*" /></label>
+        <label><span data-i18n="headers"></span> <textarea name="headers"></textarea></label>
+        <label><span data-i18n="cookies"></span> <textarea name="cookies"></textarea></label>
+        <label><span data-i18n="params"></span> <textarea name="params"></textarea></label>
+        <label>User-Agent <input name="user_agent" /></label>
+        <label
+          ><span data-i18n="css_preset"></span>
+          <select data-preset></select
+        ></label>
+        <label><span data-i18n="css_light"></span> <input name="css_light" /></label>
+        <label><span data-i18n="css_dark"></span> <input name="css_dark" /></label>
+        <label class="check"><input type="checkbox" name="css_replace" /> <span data-i18n="css_replace"></span></label>
+        <div class="actions">
+          <button type="button" data-act="up">
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow_upward" /></svg>
+          </button>
+          <button type="button" data-act="down">
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow_downward" /></svg>
+          </button>
+          <button type="button" data-act="remove" data-i18n="remove"></button>
+        </div>
+      </details>
+    </template>
+    <script src="vendor/markdown-it.min.js"></script>
+    <script src="vendor/purify.min.js"></script>
+    <script src="media.js"></script>
+    <script src="i18n.js"></script>
+    <script src="find.js"></script>
+    <script src="presets.js"></script>
+    <script src="app.js"></script>
+  </body>
 </html>
