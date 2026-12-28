@@ -7,12 +7,20 @@ body { display: flex; flex-direction: column; padding: env(safe-area-inset-top) 
 .tab { display: flex; flex: 0 1 200px; min-width: 110px; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; opacity: .65; }
 .tab.active { opacity: 1; border-color: var(--accent); }
 .tab button { border: 0; background: none; padding: 4px 8px; }
-.tab button:first-child { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
+.tab button:first-child { display: block; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
 #tabs .new { flex: none; padding: 4px 12px; }
 header { display: flex; gap: 6px; padding: 8px; border-bottom: 1px solid var(--line); }
 #bar { flex: 1; min-width: 0; }
-header > button, header > select, #bar input { height: 36px; }
-button:disabled, select:disabled { opacity: .45; cursor: default; }
+header > button, .picker, #bar input { height: 36px; }
+.icon { width: 20px; height: 20px; fill: currentColor; flex: none; pointer-events: none; }
+button { display: inline-flex; align-items: center; justify-content: center; }
+/* The download menu is a native select, invisible on top of its icon. */
+.picker { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; }
+.picker select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.picker:has(select:disabled) { opacity: .45; }
+.picker:focus-within { outline: 2px solid var(--accent); }
+button:disabled, .picker select:disabled { cursor: default; }
+button:disabled { opacity: .45; }
 input, textarea, select, button { font: inherit; color: inherit; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
 #bar input { width: 100%; }
 button { cursor: pointer; }
@@ -37,5 +45,5 @@ fieldset { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 12p
 @media (max-width: 600px) {
   header { flex-wrap: wrap; }
   #bar { order: 1; flex-basis: 100%; }
-  header > button, header > select { flex: 1 1 0; min-width: 0; padding-inline: 2px; }
+  header > button, header > .picker { flex: 1 1 0; min-width: 0; padding-inline: 2px; }
 }

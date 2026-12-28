@@ -13,6 +13,13 @@ let panel = ''; // '' (the tab itself), 'config' or 'history'
 const dark = () => (data.theme || (system.matches ? 'dark' : 'light')) === 'dark';
 let lang = 'en';
 const t = (key) => translate(lang, key);
+const useIcon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+// A button that shows only an icon; its title is also its accessible name.
+function iconButton(name, title, className = '') {
+  const button = Object.assign(document.createElement('button'), { innerHTML: useIcon(name), title, className });
+  button.setAttribute('aria-label', title);
+  return button;
+}
 const status = (text) => { $('status').textContent = text; };
 const fail = (error) => status(translate(lang, String(error)));
 
@@ -49,14 +56,12 @@ function renderTabs() {
       title: each.page?.url ?? '',
     });
     name.addEventListener('click', () => select(each));
-    const close = Object.assign(document.createElement('button'), { textContent: '✕', title: t('close_tab') });
-    close.setAttribute('aria-label', close.title);
+    const close = iconButton('close', t('close_tab'));
     close.addEventListener('click', () => closeTab(each));
     item.append(name, close);
     return item;
   });
-  const add = Object.assign(document.createElement('button'), { textContent: '+', title: t('new_tab'), className: 'new' });
-  add.setAttribute('aria-label', add.title);
+  const add = iconButton('add', t('new_tab'), 'new');
   add.addEventListener('click', () => newTab());
   $('tabs').replaceChildren(...items, add);
   $('tabs').querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -218,7 +223,8 @@ async function open(input, move, target = tab, reload = false) {
 }
 
 function updateStar() {
-  $('star').textContent = tab.page && data.favorites.some((f) => f.url === tab.page.url) ? '★' : '☆';
+  const saved = tab.page && data.favorites.some((f) => f.url === tab.page.url);
+  $('star').innerHTML = useIcon(saved ? 'star_fill1' : 'star');
 }
 
 function renderFavorites() {
@@ -226,7 +232,7 @@ function renderFavorites() {
     const item = document.createElement('li');
     const link = Object.assign(document.createElement('a'), { href: favorite.url, textContent: favorite.title });
     link.addEventListener('click', (e) => { e.preventDefault(); open(favorite.url); });
-    const remove = Object.assign(document.createElement('button'), { textContent: '✕', title: t('remove') });
+    const remove = iconButton('close', t('remove'));
     remove.addEventListener('click', () => {
       data.favorites = data.favorites.filter((f) => f !== favorite);
       persist();
@@ -281,8 +287,7 @@ function renderHistory() {
     link.append(visit.title, document.createElement('br'), detail);
     // A history entry always opens in a tab of its own.
     link.addEventListener('click', (e) => { e.preventDefault(); newTab(visit.url); });
-    const remove = Object.assign(document.createElement('button'), { textContent: '✕', title: t('remove') });
-    remove.setAttribute('aria-label', remove.title);
+    const remove = iconButton('close', t('remove'));
     remove.addEventListener('click', () => {
       visits.splice(visits.indexOf(visit), 1);
       saveHistory();
@@ -318,7 +323,7 @@ function addRule(rule = {}) {
 }
 
 $('rules').addEventListener('click', (event) => {
-  const act = event.target.dataset.act;
+  const act = event.target.closest('[data-act]')?.dataset.act;
   if (!act) return;
   event.preventDefault();
   const box = event.target.closest('fieldset');

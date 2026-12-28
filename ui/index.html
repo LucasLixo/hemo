@@ -7,28 +7,47 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Material Symbols (outlined) by Google, Apache License 2.0: https://github.com/google/material-design-icons -->
+  <svg xmlns="http://www.w3.org/2000/svg" hidden>
+    <symbol id="i-arrow_back" viewBox="0 -960 960 960"><path d="m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z"/></symbol>
+    <symbol id="i-arrow_forward" viewBox="0 -960 960 960"><path d="M647-440H160v-80h487L423-744l57-56 320 320-320 320-57-56 224-224Z"/></symbol>
+    <symbol id="i-home" viewBox="0 -960 960 960"><path d="M240-200h120v-240h240v240h120v-360L480-740 240-560v360Zm-80 80v-480l320-240 320 240v480H520v-240h-80v240H160Zm320-350Z"/></symbol>
+    <symbol id="i-search" viewBox="0 -960 960 960"><path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></symbol>
+    <symbol id="i-star" viewBox="0 -960 960 960"><path d="m354-287 126-76 126 77-33-144 111-96-146-13-58-136-58 135-146 13 111 97-33 143ZM233-120l65-281L80-590l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Zm247-350Z"/></symbol>
+    <symbol id="i-star_fill1" viewBox="0 -960 960 960"><path d="m233-120 65-281L80-590l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Z"/></symbol>
+    <symbol id="i-download" viewBox="0 -960 960 960"><path d="M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z"/></symbol>
+    <symbol id="i-history" viewBox="0 -960 960 960"><path d="M480-120q-138 0-240.5-91.5T122-440h82q14 104 92.5 172T480-200q117 0 198.5-81.5T760-480q0-117-81.5-198.5T480-760q-69 0-129 32t-101 88h110v80H120v-240h80v94q51-64 124.5-99T480-840q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-120Zm112-192L440-464v-216h80v184l128 128-56 56Z"/></symbol>
+    <symbol id="i-contrast" viewBox="0 -960 960 960"><path d="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm40-83q119-15 199.5-104.5T800-480q0-123-80.5-212.5T520-797v634Z"/></symbol>
+    <symbol id="i-settings" viewBox="0 -960 960 960"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm70-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z"/></symbol>
+    <symbol id="i-close" viewBox="0 -960 960 960"><path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/></symbol>
+    <symbol id="i-add" viewBox="0 -960 960 960"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></symbol>
+    <symbol id="i-keyboard_arrow_up" viewBox="0 -960 960 960"><path d="M480-528 296-344l-56-56 240-240 240 240-56 56-184-184Z"/></symbol>
+    <symbol id="i-keyboard_arrow_down" viewBox="0 -960 960 960"><path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z"/></symbol>
+    <symbol id="i-arrow_upward" viewBox="0 -960 960 960"><path d="M440-160v-487L216-423l-56-57 320-320 320 320-56 57-224-224v487h-80Z"/></symbol>
+    <symbol id="i-arrow_downward" viewBox="0 -960 960 960"><path d="M440-800v487L216-537l-56 57 320 320 320-320-56-57-224 224v-487h-80Z"/></symbol>
+  </svg>
   <nav id="tabs"></nav>
   <header>
-    <button id="back" data-i18n-title="back">←</button>
-    <button id="forward" data-i18n-title="forward">→</button>
-    <button id="home" data-i18n-title="home">⌂</button>
+    <button id="back" data-i18n-title="back"><svg class="icon" aria-hidden="true"><use href="#i-arrow_back"/></svg></button>
+    <button id="forward" data-i18n-title="forward"><svg class="icon" aria-hidden="true"><use href="#i-arrow_forward"/></svg></button>
+    <button id="home" data-i18n-title="home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></button>
     <form id="bar"><input id="address" data-i18n-placeholder="address" autocomplete="off" spellcheck="false"></form>
-    <button id="find" data-i18n-title="find">🔍</button>
-    <button id="star" data-i18n-title="favorite">☆</button>
-    <select id="download" data-i18n-title="download">
-      <option value="">⤓</option><option value="md">.md</option><option value="html">.html</option>
+    <button id="find" data-i18n-title="find"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button>
+    <button id="star" data-i18n-title="favorite"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></button>
+    <span class="picker"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><select id="download" data-i18n-title="download">
+      <option value="" data-i18n="download"></option><option value="md">.md</option><option value="html">.html</option>
       <option value="txt">.txt</option><option value="pdf">.pdf</option><option value="png">.png</option>
-    </select>
-    <button id="history-button" data-i18n-title="history">🕘</button>
-    <button id="theme" data-i18n-title="theme">◐</button>
-    <button id="settings" data-i18n-title="settings">⚙</button>
+    </select></span>
+    <button id="history-button" data-i18n-title="history"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg></button>
+    <button id="theme" data-i18n-title="theme"><svg class="icon" aria-hidden="true"><use href="#i-contrast"/></svg></button>
+    <button id="settings" data-i18n-title="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
   </header>
   <form id="findbar" hidden>
     <input id="needle" data-i18n-placeholder="find" autocomplete="off" spellcheck="false">
     <span id="matches"></span>
-    <button type="button" id="find-previous" data-i18n-title="find_previous">↑</button>
-    <button type="submit" id="find-next" data-i18n-title="find_next">↓</button>
-    <button type="button" id="find-close" data-i18n-title="close">✕</button>
+    <button type="button" id="find-previous" data-i18n-title="find_previous"><svg class="icon" aria-hidden="true"><use href="#i-keyboard_arrow_up"/></svg></button>
+    <button type="submit" id="find-next" data-i18n-title="find_next"><svg class="icon" aria-hidden="true"><use href="#i-keyboard_arrow_down"/></svg></button>
+    <button type="button" id="find-close" data-i18n-title="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
   </form>
   <p id="status" role="status"></p>
   <main>
@@ -82,7 +101,7 @@
       <label><span data-i18n="css_light"></span> <input name="css_light"></label>
       <label><span data-i18n="css_dark"></span> <input name="css_dark"></label>
       <label class="check"><input type="checkbox" name="css_replace"> <span data-i18n="css_replace"></span></label>
-      <button data-act="up">↑</button> <button data-act="down">↓</button> <button data-act="remove" data-i18n="remove"></button>
+      <button data-act="up"><svg class="icon" aria-hidden="true"><use href="#i-arrow_upward"/></svg></button> <button data-act="down"><svg class="icon" aria-hidden="true"><use href="#i-arrow_downward"/></svg></button> <button data-act="remove" data-i18n="remove"></button>
     </fieldset>
   </template>
   <script src="vendor/markdown-it.min.js"></script>
