@@ -57,14 +57,20 @@ const persist = async () => {
 const titleOf = (page) => (page.markdown.match(/^# +(.+)$/m) ?? page.markdown.match(/^#{2,3} +(.+)$/m))?.[1]
   .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') || new URL(page.url).hostname;
 
+// A tab is named after what it shows: a screen of the app, or its page.
+function tabTitle(each) {
+  if (each === tab && panel) return t(panel === 'config' ? 'settings' : 'history');
+  return each.page ? titleOf(each.page) : t('favorites');
+}
+
 function renderTabs() {
   if (!tab) return;
   const items = tabs.map((each) => {
     const item = document.createElement('div');
     item.className = each === tab ? 'tab active' : 'tab';
     const name = Object.assign(document.createElement('button'), {
-      textContent: each.page ? titleOf(each.page) : t('new_tab'),
-      title: each.page?.url ?? '',
+      textContent: tabTitle(each),
+      title: each === tab && panel ? '' : each.page?.url ?? '',
     });
     name.addEventListener('click', () => select(each));
     const close = iconButton('close', t('close_tab'));
@@ -94,6 +100,7 @@ function refresh() {
   if (view === 'start') renderFavorites();
   if (view === 'history') renderHistory();
   updateStar();
+  closeMenu();
   syncBackListener();
   showLink('');
   renderTabs();
@@ -213,6 +220,7 @@ function wireFrame(owner) {
   doc.addEventListener('keydown', onKey);
   hintLinks(doc);
   handleSideButtons(doc);
+  handleMenus(doc, owner);
   if (owner === tab) {
     marks = [];
     if (!$('findbar').hidden) search();
@@ -231,6 +239,78 @@ function wireFrame(owner) {
   doc.addEventListener('auxclick', (event) => { if (event.button === 1) follow(event); });
 }
 
+// The menu of the right button, or of holding a link on a touch screen.
+function closeMenu() {
+  if ($('menu').hidden) return;
+  $('menu').hidden = true;
+  syncBackListener();
+}
+
+function openMenu(items, x, y) {
+  const menu = $('menu');
+  menu.replaceChildren(...items.map(([label, act, disabled]) => {
+    const button = Object.assign(document.createElement('button'), { textContent: t(label), disabled: !!disabled });
+    button.setAttribute('role', 'menuitem');
+    button.addEventListener('click', () => { closeMenu(); act(); });
+    return button;
+  }));
+  menu.hidden = false;
+  // Kept inside the window.
+  menu.style.left = `${Math.max(4, Math.min(x, innerWidth - menu.offsetWidth - 4))}px`;
+  menu.style.top = `${Math.max(4, Math.min(y, innerHeight - menu.offsetHeight - 4))}px`;
+  if (!onAndroid) menu.querySelector('button:not(:disabled)')?.focus(); // for the keyboard
+  syncBackListener();
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    status(t('copied'));
+  } catch (error) {
+    fail(error);
+  }
+}
+
+function linkItems(url, text, owner) {
+  return [
+    ['open_link', () => open(url, undefined, owner)],
+    ['open_new_tab', () => newTab(url)],
+    ['open_background', () => newTab(url, true)],
+    ['copy_link', () => copyText(url)],
+    ['favorite', () => addFavorite(url, text || new URL(url).hostname), data.favorites.some((f) => f.url === url)],
+    ['download_md', () => download(url, 'md')],
+  ];
+}
+
+const pageItems = () => [
+  ['back', goBack],
+  ['forward', goForward, !tab.forward.length],
+  ['reload', () => open(tab.page.url, 'reload', tab, true)],
+  ['find', openFind],
+];
+
+function onContextMenu(event, owner) {
+  const doc = event.target.ownerDocument;
+  const link = event.target.closest?.('a[href]');
+  const href = link?.getAttribute('href');
+  let items;
+  if (link && /^https?:/i.test(href)) items = linkItems(href, link.textContent.trim(), owner);
+  // Elsewhere the system menu stays where it is needed: to copy, paste or select text.
+  else if (!onAndroid && tab.page && !panel && !event.target.closest?.('input, textarea') && !String(doc.getSelection())) items = pageItems();
+  else return;
+  event.preventDefault();
+  // Inside a frame, the pointer is counted from the corner of the frame.
+  const offset = doc.defaultView.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
+  openMenu(items, event.clientX + offset.left, event.clientY + offset.top);
+}
+
+// Also closes the menu when the press lands elsewhere.
+function handleMenus(doc, owner) {
+  doc.addEventListener('contextmenu', (event) => onContextMenu(event, owner ?? tab));
+  doc.addEventListener('pointerdown', (event) => { if (!$('menu').contains(event.target)) closeMenu(); });
+  doc.addEventListener('scroll', closeMenu, true);
+}
+
 // An address that is only a player (a media file or a known embed) needs no Markdown.
 function playerPage(input) {
   const url = input.trim();
@@ -238,7 +318,7 @@ function playerPage(input) {
   return { url, markdown: `<${new URL(url).href}>`, css_light: [], css_dark: [], warnings: [] };
 }
 
-// `move` is 'back' or 'forward' when walking the history of the tab.
+// `move` is 'back' or 'forward' when walking the history of the tab, or 'reload'.
 // `reload` asks for a fresh copy instead of the cached page.
 async function open(input, move, target = tab, reload = false) {
   const current = ++target.request;
@@ -256,8 +336,8 @@ async function open(input, move, target = tab, reload = false) {
       if (target.page) target.forward.push(target.page.url);
     } else {
       if (move === 'forward') target.forward.pop();
-      else target.forward = [];
-      if (target.page) target.back.push(target.page.url);
+      else if (move !== 'reload') target.forward = [];
+      if (target.page && move !== 'reload') target.back.push(target.page.url);
     }
     target.page = result;
     target.status = result.warnings.map((w) => translate(lang, w)).join('\n');
@@ -555,14 +635,15 @@ let backListener = null;
 let backQueue = Promise.resolve(); // registering is asynchronous: one change at a time
 
 function onSystemBack() {
-  if (!$('findbar').hidden) closeFind();
+  if (!$('menu').hidden) closeMenu();
+  else if (!$('findbar').hidden) closeFind();
   else goBack();
 }
 
 function syncBackListener() {
   if (!onAndroid) return;
   backQueue = backQueue.then(async () => {
-    const wanted = !$('findbar').hidden || !$('back').disabled;
+    const wanted = !$('menu').hidden || !$('findbar').hidden || !$('back').disabled;
     if (wanted && !backListener) backListener = await window.__TAURI__.app.onBackButtonPress(onSystemBack);
     else if (!wanted && backListener) {
       const listener = backListener;
@@ -575,7 +656,9 @@ function syncBackListener() {
 function onKey(event) {
   const command = event.ctrlKey || event.metaKey;
   const key = event.key.toLowerCase();
-  if ((event.altKey && key === 'arrowleft') || key === 'browserback') {
+  if (key === 'escape' && !$('menu').hidden) {
+    closeMenu();
+  } else if ((event.altKey && key === 'arrowleft') || key === 'browserback') {
     event.preventDefault();
     goBack();
   } else if ((event.altKey && key === 'arrowright') || key === 'browserforward') {
@@ -624,21 +707,33 @@ $('star').addEventListener('click', () => {
   updateStar();
 });
 
-$('download').addEventListener('change', async () => {
-  const format = $('download').value;
-  $('download').value = '';
-  if (!format) return;
+function addFavorite(url, title) {
+  data.favorites.push({ url, title });
+  persist();
+  refresh();
+}
+
+async function download(url, format) {
   status(t('downloading'));
   try {
-    const saved = await invoke('download', { url: tab.page.url, format });
+    const saved = await invoke('download', { url, format });
     status(saved ? `${t('saved_at')} ${saved}` : ''); // empty when the save dialog is cancelled
   } catch (error) {
     fail(error);
   }
+}
+
+$('download').addEventListener('change', () => {
+  const format = $('download').value;
+  $('download').value = '';
+  if (format) download(tab.page.url, format);
 });
 
 hintLinks(document); // favorites and history
 handleSideButtons(document);
+handleMenus(document);
+handleMenus(configDoc);
+addEventListener('resize', closeMenu);
 // Keys and side buttons pressed in the settings stay in their document.
 configDoc.addEventListener('keydown', onKey);
 handleSideButtons(configDoc);
