@@ -34,7 +34,12 @@ jobs:
           # Alone in an empty folder, as someone who only downloaded the .exe.
           $dir = New-Item -ItemType Directory "$env:RUNNER_TEMP\smoke"
           Copy-Item build\Hemo-portable-x64.exe $dir
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
+          # Tauri passes its own browser arguments, so the environment variable is ignored; the policy is not.
+          foreach ($hive in 'HKCU', 'HKLM') {
+            $key = "${hive}:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+            New-Item -Force $key | Out-Null
+            Set-ItemProperty $key -Name 'Hemo-portable-x64.exe' -Value '--remote-debugging-port=9333'
+          }
           $app = Start-Process "$dir\Hemo-portable-x64.exe" -PassThru
           Start-Sleep 15
           if ($app.HasExited) { throw "Hemo exited with code $($app.ExitCode)" }
