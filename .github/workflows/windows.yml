@@ -38,10 +38,15 @@ jobs:
           $app = Start-Process "$dir\Hemo-portable-x64.exe" -PassThru
           Start-Sleep 15
           if ($app.HasExited) { throw "Hemo exited with code $($app.ExitCode)" }
+          Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" |
+            Where-Object CommandLine -notmatch '--type=' | ForEach-Object CommandLine
+          Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object LocalPort -eq 9333
           mise x node@24.24.0 -- node scripts/smoke.mjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Stop-Process -Id $app.Id -Force
+      # Kept even when the check fails, to diagnose it.
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: windows
           path: build/Hemo-portable-x64.exe
