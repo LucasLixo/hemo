@@ -8,6 +8,8 @@ The version number lives in `package.json`, `core/Cargo.toml`, `src-tauri/Cargo.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
 ### Added
 - The address of a link is shown at the bottom left while the pointer is on it
 - Search engine presets: DuckDuckGo, DuckDuckGo Lite, Brave, Bing, Yahoo, Ecosia, Wikipedia and Wiby
