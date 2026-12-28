@@ -42,18 +42,26 @@ A Markdown web page reader: [Blood Browser](https://github.com/context-dot-dev/b
 
 ## Supported platforms
 
-Downloads are on the [releases page](https://github.com/LucasLixo/hemo/releases); check them with `SHA256SUMS.txt`. The published files are version 0.2.0;
-what is listed as "Unreleased" in the [changelog](CHANGELOG.md) has to be built from source.
+| Platform | Download (latest release) | Size | Requirements | State |
+|----------|---------------------------|------|--------------|-------|
+| Linux | [`Hemo-linux-x86_64.flatpak`](https://github.com/LucasLixo/hemo/releases/latest/download/Hemo-linux-x86_64.flatpak) | 14 MB | x86_64, Flathub for the GNOME runtime | Built and started on one distribution |
+| Linux, from source | [`install.sh`](https://github.com/LucasLixo/hemo/releases/latest/download/install.sh) | 6 kB | x86_64, about 5 GB free to build | Run on one distribution |
+| Android | [`Hemo-android-arm64.apk`](https://github.com/LucasLixo/hemo/releases/latest/download/Hemo-android-arm64.apk) | 21 MB | Android 11 (API 30) or later, arm64 | Tested on the Android 15 emulator, not on a physical phone |
+| Windows | [`Hemo-windows-x64.exe`](https://github.com/LucasLixo/hemo/releases/latest/download/Hemo-windows-x64.exe) | 55 MB | x86_64, WebView2 runtime | Opens a page on a GitHub Actions runner; not code-signed |
 
-| Platform | Package | Requirements | State |
-|----------|---------|--------------|-------|
-| Linux | `.flatpak` | x86_64, Flathub for the GNOME runtime | Installed from the file and started |
-| Android | `.apk` | Android 11 (API 30) or later, arm64 | Tested on the Android 15 emulator, not on a physical phone |
-| Windows | portable `.exe` | x86_64, WebView2 runtime | Opens a page on a GitHub Actions runner; not code-signed |
+macOS and iOS are not supported. All files are on the
+[releases page](https://github.com/LucasLixo/hemo/releases), with their hashes in `SHA256SUMS.txt`.
 
-Install the Flatpak with `flatpak install --user Hemo-0.2.0-linux-x86_64.flatpak`.
+**Linux, ready made.** The Flatpak works on any distribution that has `flatpak`:
 
-macOS and iOS are not supported.
+    flatpak install --user Hemo-linux-x86_64.flatpak
+
+**Linux, compiled on your machine.** The script builds Hemo from source and installs it for your user. It
+offers to install `git`, `curl`, `tar`, `gzip` and `flatpak` if they are missing (apt, dnf, pacman, zypper,
+apk or xbps), and brings its own Node.js when the system has none:
+
+    curl -fsSLO https://github.com/LucasLixo/hemo/releases/latest/download/install.sh
+    sh install.sh               # --help lists the options; --uninstall removes the app
 
 ## Screenshots
 
