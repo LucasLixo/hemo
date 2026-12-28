@@ -1,4 +1,8 @@
 //! Per-site rules, URL normalization and Blood Browser arguments.
+mod vars;
+pub use vars::Now;
+use vars::{expand, variables};
+
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use url::Url;
@@ -20,7 +24,7 @@ pub const SEARCH: &str = "https://html.duckduckgo.com/html/?q=%s";
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Rule {
-    /// Wildcard (`*.google.*/`, `*`) or `regex:...`.
+    /// Wildcard (`*.google.*/`, `*`) or `regex:...`. Accepts `{variables}`.
     pub pattern: String,
     /// One header per line: `Name: value`.
     pub headers: String,
@@ -75,11 +79,14 @@ fn glob(pattern: &str, text: &str) -> bool {
 }
 
 /// A wildcard with no path (or a trailing `/`) matches the host only; `*.x` also matches `x`.
-pub fn matches(pattern: &str, url: &Url) -> bool {
+pub fn matches(pattern: &str, url: &Url, now: &Now) -> bool {
     let pattern = pattern.trim();
+    let vars = variables(url, now);
     if let Some(re) = pattern.strip_prefix("regex:") {
-        return Regex::new(re).is_ok_and(|r| r.is_match(url.as_str()));
+        // Values are literal text inside a regular expression.
+        return Regex::new(&expand(re, &vars, true)).is_ok_and(|r| r.is_match(url.as_str()));
     }
+    let pattern = &expand(pattern, &vars, false);
     if pattern == "*" {
         return true;
     }
@@ -107,17 +114,20 @@ fn set(list: &mut Vec<(String, String)>, key: String, value: String) {
 }
 
 /// Applies the rules in list order: the lower one wins.
-pub fn apply(rules: &[Rule], url: &str) -> Result<Effective, String> {
+pub fn apply(rules: &[Rule], url: &str, now: &Now) -> Result<Effective, String> {
     let original = Url::parse(url).map_err(|e| format!("err.invalid|{e}"))?;
     let mut target = original.clone();
     let mut out = Effective::default();
     let mut params: Vec<(String, String)> = Vec::new();
-    for rule in rules.iter().filter(|r| matches(&r.pattern, &original)) {
-        pairs(&rule.headers, ':').for_each(|(k, v)| set(&mut out.headers, k, v));
-        pairs(&rule.cookies, '=').for_each(|(k, v)| set(&mut out.cookies, k, v));
-        pairs(&rule.params, '=').for_each(|(k, v)| set(&mut params, k, v));
+    let vars = variables(&original, now);
+    // Only values are expanded, after the line is split: `{url}` has its own `:` and `=`.
+    let value = |text: &str| expand(text, &vars, false);
+    for rule in rules.iter().filter(|r| matches(&r.pattern, &original, now)) {
+        pairs(&rule.headers, ':').for_each(|(k, v)| set(&mut out.headers, k, value(&v)));
+        pairs(&rule.cookies, '=').for_each(|(k, v)| set(&mut out.cookies, k, value(&v)));
+        pairs(&rule.params, '=').for_each(|(k, v)| set(&mut params, k, value(&v)));
         if !rule.user_agent.trim().is_empty() {
-            out.user_agent = rule.user_agent.trim().to_string();
+            out.user_agent = value(rule.user_agent.trim());
         }
         if rule.css_replace {
             out.css_light.clear();
@@ -181,6 +191,10 @@ pub fn blood_args(command: &str, eff: &Effective, file: Option<&str>) -> Result<
 mod tests {
     use super::*;
 
+    fn now() -> Now {
+        Now { time: "2026-12-27T22:05:09-03:00".parse().unwrap(), uuid: "0000".into() }
+    }
+
     fn rule(pattern: &str) -> Rule {
         Rule { pattern: pattern.into(), ..Rule::default() }
     }
@@ -205,13 +219,13 @@ mod tests {
     #[test]
     fn wildcard_matches_host() {
         let u = |s| Url::parse(s).unwrap();
-        assert!(matches("*.google.*/", &u("https://www.google.com.br/search?q=1")));
-        assert!(matches("*.google.*/", &u("https://google.com/")));
-        assert!(!matches("*.google.*/", &u("https://evil.com/?x=.google.com")));
-        assert!(!matches("*.google.*/", &u("https://notgoogle.com/")));
-        assert!(matches("example.com/docs*", &u("https://example.com/docs/a")));
-        assert!(matches("regex:^https://ex", &u("https://example.com/")));
-        assert!(!matches("regex:(", &u("https://example.com/")));
+        assert!(matches("*.google.*/", &u("https://www.google.com.br/search?q=1"), &now()));
+        assert!(matches("*.google.*/", &u("https://google.com/"), &now()));
+        assert!(!matches("*.google.*/", &u("https://evil.com/?x=.google.com"), &now()));
+        assert!(!matches("*.google.*/", &u("https://notgoogle.com/"), &now()));
+        assert!(matches("example.com/docs*", &u("https://example.com/docs/a"), &now()));
+        assert!(matches("regex:^https://ex", &u("https://example.com/"), &now()));
+        assert!(!matches("regex:(", &u("https://example.com/"), &now()));
     }
 
     #[test]
@@ -223,13 +237,13 @@ mod tests {
         site.headers = "x-a: 2".into();
         site.params = "lang=pt".into();
         site.css_light = "site.css".into();
-        let eff = apply(&[all.clone(), site.clone()], "https://example.com/?lang=en&q=1").unwrap();
+        let eff = apply(&[all.clone(), site.clone()], "https://example.com/?lang=en&q=1", &now()).unwrap();
         assert_eq!(eff.url, "https://example.com/?q=1&lang=pt");
         assert_eq!(eff.headers, vec![("X-B".into(), "1".into()), ("x-a".into(), "2".into())]);
         assert_eq!(eff.css_light, ["water.css", "site.css"]);
         assert_eq!(eff.css_dark, ["water.css", "site.css"]);
         site.css_replace = true;
-        assert_eq!(apply(&[all, site], "https://example.com/").unwrap().css_light, ["site.css"]);
+        assert_eq!(apply(&[all, site], "https://example.com/", &now()).unwrap().css_light, ["site.css"]);
     }
 
     #[test]
@@ -247,5 +261,33 @@ mod tests {
     fn rejects_header_injection() {
         let eff = Effective { url: "https://a.com/".into(), headers: vec![("X".into(), "a\r\nY: b".into())], ..Effective::default() };
         assert!(blood_args("markdown", &eff, None).is_err());
+    }
+
+    #[test]
+    fn expands_variables() {
+        let mut r = rule("*");
+        r.headers = "Referer: {origin}/\nX-When: {date} {time} {unknown}".into();
+        r.params = "from={host}{path}".into();
+        r.user_agent = "{ua_firefox}".into();
+        let eff = apply(&[r], "https://a.com:8443/x?q={date}", &now()).unwrap();
+        assert_eq!(eff.headers[0].1, "https://a.com:8443/");
+        assert_eq!(eff.headers[1].1, "2026-12-27 22:05:09 {unknown}");
+        assert!(eff.url.ends_with("from=a.com%2Fx"));
+        assert!(eff.user_agent.contains("Firefox"));
+        // A value that looks like a variable is not expanded again.
+        let mut r = rule("*");
+        r.headers = "X-Url: {url}".into();
+        let eff = apply(&[r], "https://a.com/#{uuid}", &now()).unwrap();
+        assert!(!eff.headers[0].1.contains("0000"));
+    }
+
+    #[test]
+    fn variables_in_patterns_are_literal() {
+        let u = |s| Url::parse(s).unwrap();
+        assert!(matches("regex:/{date}/", &u("https://a.com/2026-12-27/x"), &now()));
+        assert!(matches("regex:/\\d{4}/", &u("https://a.com/2026/x"), &now()));
+        // The dot of the host is not "any character".
+        assert!(!matches("regex:^https://{host}$", &u("https://a.com/"), &now()));
+        assert!(matches("regex:^https://{host}/", &u("https://a.com/"), &now()));
     }
 }

@@ -1,4 +1,4 @@
-use hemo_core::{apply, blood_args, is_protected, normalize, Effective, Rule, SEARCH};
+use hemo_core::{apply, blood_args, is_protected, normalize, Effective, Now, Rule, SEARCH};
 use serde::{Deserialize, Serialize};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::Write;
@@ -168,7 +168,7 @@ impl Drop for Fetched {
 fn resolve(app: &AppHandle, rules: &[Rule], url: &str) -> Result<(Effective, Option<Fetched>), String> {
     let mut current = url.to_string();
     for _ in 0..10 {
-        let eff = apply(rules, &current)?;
+        let eff = apply(rules, &current, &Now::capture())?;
         if !is_protected(&eff) {
             return Ok((eff, None));
         }
