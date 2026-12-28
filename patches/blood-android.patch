@@ -1,0 +1,50 @@
+diff --git a/pkg/netio/conn.blood b/pkg/netio/conn.blood
+index ed61bb1..2fd3244 100644
+--- a/pkg/netio/conn.blood
++++ b/pkg/netio/conn.blood
+@@ -192,7 +192,7 @@ priv fn Io.conn_ask(mut io: Io, ci: u32, host: str) needs { std.sys.Net, std.sys
+         .Known(a) => io.conn_resolved(ci, a)
+         .Missing => io.conn_resolved(ci, [])
+         .Ask => {
+-            if std.os.target() is .Windows {
++            if std.os.target() is .Windows || io.dns.system {
+                 let addrs = provide { std.sys.Dns.Live } { io.dns.system_lookup(host, io.now) }
+                 io.conn_resolved(ci, addrs)
+                 return
+diff --git a/pkg/netio/dns.blood b/pkg/netio/dns.blood
+index 9826795..bacb20a 100644
+--- a/pkg/netio/dns.blood
++++ b/pkg/netio/dns.blood
+@@ -40,6 +40,8 @@ pub struct Lookup {
+ 
+ pub struct Dns {
+     pub servers: Vec<std.sys.SocketAddr> = []
++    /// No resolv.conf (Android): ask the system resolver instead.
++    pub system: bool = false
+     priv search: Vec<str> = []
+     priv ndots: u64 = 1
+     priv hosts: Map<str, Vec<std.sys.IpAddr>>
+@@ -62,7 +64,9 @@ priv fn blank_dns(key: std.crypto.SipKey) -> Dns {
+ /// inline documents. dns_read_conf installs at least one nameserver.
+ pub fn Dns.prepare(mut d: Dns) needs { std.sys.Fs } {
+     if !d.servers.is_empty() { return }
+-    dns_read_conf(mut d, std.bytes.to_str(std.sys.Fs.read("/etc/resolv.conf") ?? []) ?? "")
++    let conf = std.bytes.to_str(std.sys.Fs.read("/etc/resolv.conf") ?? []) ?? ""
++    d.system = conf.is_empty() && !(std.os.target() is .Windows)
++    dns_read_conf(mut d, conf)
+     dns_read_hosts(mut d, std.bytes.to_str(std.sys.Fs.read("/etc/hosts") ?? []) ?? "")
+ }
+ 
+diff --git a/pkg/netio/files.blood b/pkg/netio/files.blood
+index fcd2b8f..44f3563 100644
+--- a/pkg/netio/files.blood
++++ b/pkg/netio/files.blood
+@@ -144,7 +144,7 @@ priv fn list_fonts(c: Config, mut watch: Watch) -> Vec<FontFile> needs { std.sys
+             dirs = ["/System/Library/Fonts", "/Library/Fonts", "/Network/Library/Fonts", "${c.home}/Library/Fonts"]
+         } else {
+             font_config(c, c.font_config, mut dirs, mut seen, mut watch, 0)
+-            if dirs.is_empty() { dirs = ["/usr/share/fonts", "/usr/local/share/fonts", "${c.home}/.fonts", "${c.data_home}/fonts"] }
++            if dirs.is_empty() { dirs = ["/system/fonts", "/usr/share/fonts", "/usr/local/share/fonts", "${c.home}/.fonts", "${c.data_home}/fonts"] }
+         }
+     }
+     let visited: Set<str> = Set.new()

@@ -8,6 +8,7 @@ A Markdown web page reader: [Blood Browser](https://github.com/context-dot-dev/b
     mise run build:flatpak            # build and install; open with: flatpak run app.hemo.reader
     mise run dev                      # needs webkit2gtk-4.1 on the system
     mise run build:blood-android      # installs the NDK if missing
+    mise run build:apk                # build/Hemo-debug-arm64.apk
     mise run build:windows            # on Windows: build/Hemo-portable-x64.exe
 
 ## Layout
@@ -18,7 +19,7 @@ A Markdown web page reader: [Blood Browser](https://github.com/context-dot-dev/b
 
 ## Status
 - Linux: works as a Flatpak (local install).
-- Android (API 30+, arm64): Blood compiles but has never been run; there is no APK yet.
+- Android (API 30+, arm64): Blood (patched by `patches/blood-android.patch`) works over adb on Android 15. The APK builds but has not been run on a device yet.
 - Windows: task and portable `.exe` written, not yet tested on Windows.
 - GitHub Actions: pending.
 - YouTube does not play inside the app on Linux (error 153); it stays a link.

@@ -55,3 +55,9 @@ description = "Compile Blood Browser for android-arm64"
 depends = ["android:setup"]
 tools = { "github:anomalyco/blood" = "{{vars.blood}}", android-sdk = "{{vars.android_sdk}}" }
 run = "scripts/build-blood-android.sh"
+
+[tasks."build:apk"]
+description = "Android APK (arm64, API 30+, debug signed)"
+depends = ["setup", "android:setup"]
+tools = { rust = "{{vars.rust}}", node = "{{vars.node}}", java = "{{vars.java}}", android-sdk = "{{vars.android_sdk}}" }
+run = "scripts/build-apk.sh"

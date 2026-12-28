@@ -18,5 +18,9 @@ EOF
 chmod +x build/android-cc
 export BLOOD_CC="$PWD/build/android-cc"
 cd vendor/blood-browser
+# Android has no resolv.conf and keeps fonts in /system/fonts. The submodule is restored on exit.
+patch=$PWD/../../patches/blood-android.patch
+git apply "$patch"
+trap 'git apply -R "$patch"' EXIT
 blood pkg fetch
 blood build app.main --target android-arm64 -o "$out"
