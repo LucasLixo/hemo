@@ -20,6 +20,8 @@ sed -i 's/minSdk = [0-9]*/minSdk = 30/' src-tauri/gen/android/app/build.gradle.k
 gradle=src-tauri/gen/android/app/build.gradle.kts
 grep -q useLegacyPackaging "$gradle" ||
     sed -i 's/^android {/android {\n    packaging { jniLibs.useLegacyPackaging = true }/' "$gradle"
+# Packaging over the previous APK leaves dead space in it.
+rm -rf src-tauri/gen/android/app/build/outputs/apk
 tauri android build --apk --debug --target aarch64
 cp src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk build/Hemo-debug-arm64.apk
 echo "Built: build/Hemo-debug-arm64.apk"
