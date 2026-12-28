@@ -17,6 +17,7 @@ struct Data {
     search: String,
     theme: String,
     language: String,
+    disable_history: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -60,12 +61,39 @@ fn load(app: AppHandle) -> Result<Data, String> {
     read_data(&app)
 }
 
+/// Writes through a temporary file, so a crash never leaves a half-written one.
+fn write_json<T: Serialize>(file: PathBuf, value: &T) -> Result<(), String> {
+    let tmp = file.with_extension("tmp");
+    let json = serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?;
+    std::fs::write(&tmp, json).and_then(|_| std::fs::rename(&tmp, &file)).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn save(app: AppHandle, data: Data) -> Result<(), String> {
-    let file = data_file(&app)?;
-    let tmp = file.with_extension("tmp");
-    let json = serde_json::to_vec_pretty(&data).map_err(|e| e.to_string())?;
-    std::fs::write(&tmp, json).and_then(|_| std::fs::rename(&tmp, &file)).map_err(|e| e.to_string())
+    write_json(data_file(&app)?, &data)
+}
+
+/// History lives in its own file, so it is not part of a settings export.
+#[derive(Serialize, Deserialize)]
+struct Visit {
+    title: String,
+    url: String,
+    /// Milliseconds since the Unix epoch.
+    time: u64,
+}
+
+#[tauri::command]
+fn load_history(app: AppHandle) -> Result<Vec<Visit>, String> {
+    match std::fs::read(data_file(&app)?.with_file_name("history.json")) {
+        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| format!("err.data|{e}")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+#[tauri::command]
+fn save_history(app: AppHandle, history: Vec<Visit>) -> Result<(), String> {
+    write_json(data_file(&app)?.with_file_name("history.json"), &history)
 }
 
 /// Asks where to save; false means cancelled. The dialog also works with Android's content URIs.
@@ -349,7 +377,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .invoke_handler(tauri::generate_handler![load, save, open_page, download, export_settings, import_settings])
+        .invoke_handler(tauri::generate_handler![load, save, load_history, save_history, open_page, download, export_settings, import_settings])
         .run(tauri::generate_context!())
         .expect("failed to start Hemo");
 }

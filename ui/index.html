@@ -19,6 +19,7 @@
       <option value="">⤓</option><option value="md">.md</option><option value="html">.html</option>
       <option value="txt">.txt</option><option value="pdf">.pdf</option><option value="png">.png</option>
     </select>
+    <button id="history-button" data-i18n-title="history">🕘</button>
     <button id="theme" data-i18n-title="theme">◐</button>
     <button id="settings" data-i18n-title="settings">⚙</button>
   </header>
@@ -37,6 +38,12 @@
       <p id="empty" data-i18n="empty"></p>
     </section>
     <div id="frames"></div>
+    <section id="history" hidden>
+      <h1 data-i18n="history">History</h1>
+      <button id="clear-history" data-i18n="clear_history"></button>
+      <ul id="visits"></ul>
+      <p id="no-visits" data-i18n="history_empty"></p>
+    </section>
     <section id="config" hidden>
       <h1 data-i18n="settings">Settings</h1>
       <label><span data-i18n="language">Language</span>
@@ -47,6 +54,7 @@
           <option value="es-ES">Español (España)</option>
         </select></label>
       <label><span data-i18n="search_engine"></span> <input id="search" placeholder="https://html.duckduckgo.com/html/?q=%s"></label>
+      <label class="check"><input type="checkbox" id="keep-history"> <span data-i18n="keep_history"></span></label>
       <h2 data-i18n="rules"></h2>
       <p data-i18n="rules_help"></p>
       <p data-i18n="headers_help"></p>

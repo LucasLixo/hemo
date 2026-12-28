@@ -3,11 +3,12 @@ const $ = (id) => document.getElementById(id);
 const md = window.markdownit({ html: false, linkify: true });
 const system = matchMedia('(prefers-color-scheme: dark)');
 
-let data = { favorites: [], rules: [], search: '', theme: '', language: '' };
+let data = { favorites: [], rules: [], search: '', theme: '', language: '', disable_history: false };
+let visits = []; // newest first
 // Each tab keeps its own iframe, so switching keeps the scroll position and playing media.
 let tabs = [];
 let tab; // the active one
-let configOpen = false;
+let panel = ''; // '' (the tab itself), 'config' or 'history'
 
 const dark = () => (data.theme || (system.matches ? 'dark' : 'light')) === 'dark';
 let lang = 'en';
@@ -63,7 +64,8 @@ function renderTabs() {
 
 // Brings the toolbar and the visible view in line with the active tab.
 function refresh() {
-  const view = configOpen ? 'config' : tab.page ? 'page' : 'start';
+  const view = panel || (tab.page ? 'page' : 'start');
+  $('history').hidden = view !== 'history';
   $('start').hidden = view !== 'start';
   $('config').hidden = view !== 'config';
   // Inactive frames are only invisible: removing their layout would lose the scroll position.
@@ -74,6 +76,7 @@ function refresh() {
   $('forward').disabled = !tab.forward.length;
   $('address').value = view === 'page' ? tab.page.url : '';
   if (view === 'start') renderFavorites();
+  if (view === 'history') renderHistory();
   updateStar();
   renderTabs();
   status(tab.status);
@@ -81,7 +84,7 @@ function refresh() {
 
 function select(next) {
   closeFind();
-  configOpen = false;
+  panel = '';
   tab = next;
   refresh();
 }
@@ -203,8 +206,9 @@ async function open(input, move, target = tab) {
     target.status = result.warnings.map((w) => translate(lang, w)).join('\n');
     if (target === tab) {
       closeFind();
-      configOpen = false;
+      panel = '';
     }
+    if (!move) record(result);
     refresh();
     await render(target);
   } catch (error) {
@@ -244,10 +248,63 @@ function home(goingBack = false) {
   tab.page = null;
   tab.status = '';
   tab.frame.removeAttribute('srcdoc'); // stops any media
-  configOpen = false;
+  panel = '';
   closeFind();
   refresh();
 }
+
+const HISTORY_LIMIT = 1000;
+let historyError = ''; // an unreadable history file is never overwritten
+
+function saveHistory() {
+  if (historyError) return fail(historyError);
+  invoke('save_history', { history: visits }).catch(fail);
+}
+
+function record(page) {
+  if (data.disable_history || historyError) return;
+  // Reloading a page moves it to the top instead of repeating it.
+  if (visits[0]?.url === page.url) visits.shift();
+  visits.unshift({ title: titleOf(page), url: page.url, time: Date.now() });
+  visits.length = Math.min(visits.length, HISTORY_LIMIT);
+  saveHistory();
+  if (panel === 'history') renderHistory();
+}
+
+function renderHistory() {
+  $('visits').replaceChildren(...visits.map((visit) => {
+    const item = document.createElement('li');
+    const link = Object.assign(document.createElement('a'), { href: visit.url });
+    const detail = document.createElement('small');
+    detail.textContent = `${new Date(visit.time).toLocaleString(lang)} · ${visit.url}`;
+    link.append(visit.title, document.createElement('br'), detail);
+    // A history entry always opens in a tab of its own.
+    link.addEventListener('click', (e) => { e.preventDefault(); newTab(visit.url); });
+    const remove = Object.assign(document.createElement('button'), { textContent: '✕', title: t('remove') });
+    remove.setAttribute('aria-label', remove.title);
+    remove.addEventListener('click', () => {
+      visits.splice(visits.indexOf(visit), 1);
+      saveHistory();
+      renderHistory();
+    });
+    item.append(link, remove);
+    return item;
+  }));
+  $('no-visits').hidden = visits.length > 0;
+  $('clear-history').hidden = !visits.length;
+}
+
+$('history-button').addEventListener('click', () => {
+  closeFind();
+  panel = 'history';
+  refresh();
+});
+$('clear-history').addEventListener('click', () => {
+  visits = [];
+  historyError = ''; // clearing is how a broken file is replaced
+  saveHistory();
+  renderHistory();
+});
 
 function addRule(rule = {}) {
   const node = $('rule').content.firstElementChild.cloneNode(true);
@@ -272,6 +329,7 @@ $('rules').addEventListener('click', (event) => {
 function fillSettings() {
   $('search').value = data.search;
   $('language').value = data.language;
+  $('keep-history').checked = !data.disable_history;
   $('rules').replaceChildren();
   data.rules.forEach(addRule);
 }
@@ -302,13 +360,14 @@ $('import').addEventListener('click', async () => {
 $('settings').addEventListener('click', () => {
   closeFind();
   fillSettings();
-  configOpen = true;
+  panel = 'config';
   refresh();
 });
 $('add-rule').addEventListener('click', () => addRule());
 $('save-config').addEventListener('click', async () => {
   data.search = $('search').value.trim();
   data.language = $('language').value;
+  data.disable_history = !$('keep-history').checked;
   data.rules = [...$('rules').children].map((box) => Object.fromEntries(
     [...box.querySelectorAll('[name]')].map((f) => [f.name, f.type === 'checkbox' ? f.checked : f.value.trim()]),
   )).filter((rule) => rule.pattern);
@@ -338,7 +397,7 @@ function search() {
 }
 
 function openFind() {
-  if (configOpen || !tab.page) return;
+  if (panel || !tab.page) return;
   $('findbar').hidden = false;
   $('needle').focus();
   $('needle').select();
@@ -385,8 +444,8 @@ $('find-close').addEventListener('click', closeFind);
 $('bar').addEventListener('submit', (e) => { e.preventDefault(); open($('address').value); });
 $('home').addEventListener('click', () => home());
 $('back').addEventListener('click', () => {
-  if (configOpen) {
-    configOpen = false;
+  if (panel) {
+    panel = '';
     refresh();
   } else if (tab.back.length) open(tab.back.at(-1), 'back');
   else home(true);
@@ -421,6 +480,10 @@ $('download').addEventListener('change', async () => {
 
 newTab();
 applyLanguage();
+invoke('load_history').then(
+  (loaded) => { visits = loaded.concat(visits); if (panel === 'history') renderHistory(); },
+  (e) => { historyError = String(e); fail(e); },
+);
 invoke('load').then(
   (loaded) => { data = loaded; applyLanguage(); applyTheme(); refresh(); },
   (e) => { loadError = String(e); tab.status = translate(lang, loadError); refresh(); },

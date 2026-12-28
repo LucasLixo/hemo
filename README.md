@@ -15,7 +15,7 @@ A Markdown web page reader: [Blood Browser](https://github.com/context-dot-dev/b
 ## Layout
 - `core/`: per-site rules, URL handling and Blood arguments (tested)
 - `src-tauri/`: Blood calls, downloads, favorites and CSS
-- `ui/`: tabs, find in page, settings export/import (English, pt-BR and es-ES)
+- `ui/`: tabs, find in page, history (can be turned off), settings export/import (English, pt-BR and es-ES)
 - `vendor/blood-browser`: submodule at tag v0.1.10
 
 ## Status
