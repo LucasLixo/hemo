@@ -66,3 +66,9 @@ without the window frame. The mobile images are from the Android 15 emulator.
 - With custom headers the app fetches the page itself; page scripts do not get those headers.
 
 See [CHANGELOG.md](CHANGELOG.md) for versions and known issues.
+
+## License
+
+[MIT](LICENSE.txt). Bundled components keep their own licences: Blood Browser (MIT), markdown-it (MIT),
+DOMPurify (Apache 2.0 or MPL 2.0), Water.css (MIT), Material Symbols (Apache 2.0) and the Rust crates
+listed in `Cargo.lock`.
