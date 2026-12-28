@@ -3,28 +3,115 @@ const $ = (id) => document.getElementById(id);
 const md = window.markdownit({ html: false, linkify: true });
 const system = matchMedia('(prefers-color-scheme: dark)');
 
-let data = { favorites: [], rules: [], search: '', theme: '' };
-let page = null;
-let trail = [];
-let request = 0;
+let data = { favorites: [], rules: [], search: '', theme: '', language: '' };
+// Each tab keeps its own iframe, so switching keeps the scroll position and playing media.
+let tabs = [];
+let tab; // the active one
+let configOpen = false;
 
 const dark = () => (data.theme || (system.matches ? 'dark' : 'light')) === 'dark';
+let lang = 'en';
+const t = (key) => translate(lang, key);
 const status = (text) => { $('status').textContent = text; };
+const fail = (error) => status(translate(lang, String(error)));
+
+function applyLanguage() {
+  lang = resolveLanguage(data.language, navigator.languages);
+  document.documentElement.lang = lang;
+  for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n);
+  for (const node of document.querySelectorAll('[data-i18n-title]')) {
+    node.title = t(node.dataset.i18nTitle);
+    node.setAttribute('aria-label', node.title);
+  }
+  for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = t(node.dataset.i18nPlaceholder);
+  for (const each of tabs) each.frame.title = t('page');
+  renderTabs();
+}
+
 let loadError = ''; // if the file is unreadable, nothing is written over it
 const persist = async () => {
-  if (loadError) { status(loadError); return false; }
-  try { await invoke('save', { data }); return true; } catch (e) { status(String(e)); return false; }
+  if (loadError) { fail(loadError); return false; }
+  try { await invoke('save', { data }); return true; } catch (e) { fail(e); return false; }
 };
 
-function show(view) {
-  for (const id of ['start', 'page', 'config']) $(id).hidden = id !== view;
-  const reading = view === 'page';
-  $('star').disabled = $('download').disabled = !reading;
+// The main heading names the page; section headings often come before it in menus.
+const titleOf = (page) => (page.markdown.match(/^# +(.+)$/m) ?? page.markdown.match(/^#{2,3} +(.+)$/m))?.[1]
+  .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') || new URL(page.url).hostname;
+
+function renderTabs() {
+  if (!tab) return;
+  const items = tabs.map((each) => {
+    const item = document.createElement('div');
+    item.className = each === tab ? 'tab active' : 'tab';
+    const name = Object.assign(document.createElement('button'), {
+      textContent: each.page ? titleOf(each.page) : t('new_tab'),
+      title: each.page?.url ?? '',
+    });
+    name.addEventListener('click', () => select(each));
+    const close = Object.assign(document.createElement('button'), { textContent: '✕', title: t('close_tab') });
+    close.setAttribute('aria-label', close.title);
+    close.addEventListener('click', () => closeTab(each));
+    item.append(name, close);
+    return item;
+  });
+  const add = Object.assign(document.createElement('button'), { textContent: '+', title: t('new_tab'), className: 'new' });
+  add.setAttribute('aria-label', add.title);
+  add.addEventListener('click', () => newTab());
+  $('tabs').replaceChildren(...items, add);
+  $('tabs').querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+// Brings the toolbar and the visible view in line with the active tab.
+function refresh() {
+  const view = configOpen ? 'config' : tab.page ? 'page' : 'start';
+  $('start').hidden = view !== 'start';
+  $('config').hidden = view !== 'config';
+  // Inactive frames are only invisible: removing their layout would lose the scroll position.
+  for (const each of tabs) each.frame.classList.toggle('inactive', !(view === 'page' && each === tab));
+  $('star').disabled = $('download').disabled = $('find').disabled = view !== 'page';
+  // Back is only useless on the start screen of a tab that never opened a page.
+  $('back').disabled = view === 'start' && !tab.back.length;
+  $('forward').disabled = !tab.forward.length;
+  $('address').value = view === 'page' ? tab.page.url : '';
+  if (view === 'start') renderFavorites();
+  updateStar();
+  renderTabs();
+  status(tab.status);
+}
+
+function select(next) {
+  closeFind();
+  configOpen = false;
+  tab = next;
+  refresh();
+}
+
+function newTab(input, background = false) {
+  const frame = document.createElement('iframe');
+  frame.title = t('page');
+  const created = { frame, page: null, back: [], forward: [], status: '', request: 0 };
+  frame.addEventListener('load', () => wireFrame(created));
+  $('frames').append(frame);
+  tabs.push(created);
+  if (background && tab) refresh();
+  else select(created);
+  if (input) open(input, undefined, created);
+}
+
+function closeTab(closed) {
+  const index = tabs.indexOf(closed);
+  closed.request++; // drops a load still in flight
+  if (closed === tab) closeFind();
+  closed.frame.remove();
+  tabs.splice(index, 1);
+  if (!tabs.length) newTab();
+  else if (closed === tab) select(tabs[Math.min(index, tabs.length - 1)]);
+  else refresh();
 }
 
 function applyTheme() {
   document.documentElement.dataset.theme = dark() ? 'dark' : 'light';
-  if (page) render();
+  for (const each of tabs) if (each.page) render(each);
 }
 
 // With no CSS rule, pages use the bundled Water.css.
@@ -32,7 +119,7 @@ async function defaultCss() {
   return (await fetch(`vendor/water-${dark() ? 'dark' : 'light'}.css`)).text();
 }
 
-async function render() {
+async function render({ page, frame }) {
   const sheets = dark() ? page.css_dark : page.css_light;
   const css = sheets.length ? sheets : [await defaultCss()];
   const body = DOMPurify.sanitize(md.render(page.markdown), { RETURN_DOM_FRAGMENT: true });
@@ -54,65 +141,107 @@ async function render() {
   const holder = document.createElement('div');
   holder.append(body);
   const styles = css.map((s) => `<style>${s.replace(/<\/style/gi, '<\\/style')}</style>`).join('');
-  $('page').srcdoc = `<!doctype html><meta charset="utf-8">
+  frame.srcdoc = `<!doctype html><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="script-src 'none'">
-<style>img, video, iframe { max-width: 100%; } video, audio, iframe { display: block; margin: 8px 0; }
+<style>mark[data-find] { background: #ffe066; color: #000; } mark[data-current] { background: #ff922b; }
+img, video, iframe { max-width: 100%; } video, audio, iframe { display: block; margin: 8px 0; }
 iframe { width: 100%; aspect-ratio: 16/9; border: 0; }</style>${styles}<body>${holder.innerHTML}</body>`;
 }
 
 // Links stay inside the app: each one goes through Blood.
-$('page').addEventListener('load', () => {
-  $('page').contentDocument.addEventListener('click', (event) => {
+function wireFrame(owner) {
+  const doc = owner.frame.contentDocument;
+  if (!doc?.body) return;
+  // Keys pressed inside the page do not reach the outer document.
+  doc.addEventListener('keydown', onKey);
+  if (owner === tab) {
+    marks = [];
+    if (!$('findbar').hidden) search();
+  }
+  const follow = (event) => {
     const link = event.target.closest?.('a[href]');
     if (!link) return;
     event.preventDefault();
     const href = link.getAttribute('href');
-    if (/^https?:/i.test(href)) open(href);
-  });
-});
+    if (!/^https?:/i.test(href)) return;
+    // Ctrl+click and middle click open a tab behind the current one.
+    if (event.ctrlKey || event.metaKey || event.button === 1) newTab(href, true);
+    else open(href, undefined, owner);
+  };
+  doc.addEventListener('click', follow);
+  doc.addEventListener('auxclick', (event) => { if (event.button === 1) follow(event); });
+}
 
-async function open(input, back = false) {
-  const current = ++request;
-  status('Carregando…');
+// An address that is only a player (a media file or a known embed) needs no Markdown.
+function playerPage(input) {
+  const url = input.trim();
+  if (!mediaKind(url, location.protocol.startsWith('http'))) return null;
+  return { url, markdown: `<${new URL(url).href}>`, css_light: [], css_dark: [], warnings: [] };
+}
+
+// `move` is 'back' or 'forward' when walking the history of the tab.
+async function open(input, move, target = tab) {
+  const current = ++target.request;
+  const setStatus = (text) => {
+    target.status = text;
+    if (target === tab) status(text);
+  };
+  setStatus(t('loading'));
+  $('address').blur(); // closes the on-screen keyboard
   try {
-    const result = await invoke('open_page', { input });
-    if (current !== request) return; // a newer request took over
-    if (page && !back) trail.push(page.url);
-    page = result;
-    $('address').value = page.url;
-    show('page');
-    updateStar();
-    await render();
-    status(page.warnings.join('\n'));
+    const result = playerPage(input) ?? await invoke('open_page', { input });
+    if (current !== target.request) return; // a newer request took over
+    if (move === 'back') {
+      target.back.pop();
+      if (target.page) target.forward.push(target.page.url);
+    } else {
+      if (move === 'forward') target.forward.pop();
+      else target.forward = [];
+      if (target.page) target.back.push(target.page.url);
+    }
+    target.page = result;
+    target.status = result.warnings.map((w) => translate(lang, w)).join('\n');
+    if (target === tab) {
+      closeFind();
+      configOpen = false;
+    }
+    refresh();
+    await render(target);
   } catch (error) {
-    if (current === request) status(String(error));
+    if (current === target.request) setStatus(translate(lang, String(error)));
   }
 }
 
 function updateStar() {
-  $('star').textContent = page && data.favorites.some((f) => f.url === page.url) ? '★' : '☆';
+  $('star').textContent = tab.page && data.favorites.some((f) => f.url === tab.page.url) ? '★' : '☆';
 }
 
-function home() {
-  request++;
-  status('');
+function renderFavorites() {
   $('favorites').replaceChildren(...data.favorites.map((favorite) => {
     const item = document.createElement('li');
     const link = Object.assign(document.createElement('a'), { href: favorite.url, textContent: favorite.title });
     link.addEventListener('click', (e) => { e.preventDefault(); open(favorite.url); });
-    const remove = Object.assign(document.createElement('button'), { textContent: '✕', title: 'Remover' });
+    const remove = Object.assign(document.createElement('button'), { textContent: '✕', title: t('remove') });
     remove.addEventListener('click', () => {
       data.favorites = data.favorites.filter((f) => f !== favorite);
       persist();
-      updateStar();
-      home();
+      refresh();
     });
     item.append(link, remove);
     return item;
   }));
   $('empty').hidden = data.favorites.length > 0;
-  $('address').value = '';
-  show('start');
+}
+
+function home() {
+  tab.request++;
+  if (tab.page) tab.back.push(tab.page.url);
+  tab.page = null;
+  tab.status = '';
+  tab.frame.removeAttribute('srcdoc'); // stops any media
+  configOpen = false;
+  closeFind();
+  refresh();
 }
 
 function addRule(rule = {}) {
@@ -121,6 +250,7 @@ function addRule(rule = {}) {
     if (field.type === 'checkbox') field.checked = !!rule[field.name];
     else field.value = rule[field.name] ?? '';
   }
+  for (const label of node.querySelectorAll('[data-i18n]')) label.textContent = t(label.dataset.i18n);
   $('rules').append(node);
 }
 
@@ -134,33 +264,139 @@ $('rules').addEventListener('click', (event) => {
   if (act === 'down') box.nextElementSibling?.after(box);
 });
 
-$('settings').addEventListener('click', () => {
-  request++;
-  status('');
+function fillSettings() {
   $('search').value = data.search;
+  $('language').value = data.language;
   $('rules').replaceChildren();
   data.rules.forEach(addRule);
-  show('config');
+}
+
+$('export').addEventListener('click', async () => {
+  try {
+    if (await invoke('export_settings')) status(t('exported'));
+  } catch (error) {
+    fail(error);
+  }
+});
+
+$('import').addEventListener('click', async () => {
+  try {
+    const imported = await invoke('import_settings');
+    if (!imported) return;
+    data = imported;
+    loadError = ''; // a good file replaces an unreadable one
+    applyLanguage();
+    applyTheme();
+    fillSettings();
+    status(t('imported'));
+  } catch (error) {
+    fail(error);
+  }
+});
+
+$('settings').addEventListener('click', () => {
+  closeFind();
+  fillSettings();
+  configOpen = true;
+  refresh();
 });
 $('add-rule').addEventListener('click', () => addRule());
 $('save-config').addEventListener('click', async () => {
   data.search = $('search').value.trim();
+  data.language = $('language').value;
   data.rules = [...$('rules').children].map((box) => Object.fromEntries(
     [...box.querySelectorAll('[name]')].map((f) => [f.name, f.type === 'checkbox' ? f.checked : f.value.trim()]),
   )).filter((rule) => rule.pattern);
-  if (await persist()) status('Configurações salvas.');
+  if (await persist()) {
+    applyLanguage();
+    status(t('saved'));
+  }
 });
+
+let marks = [];
+let currentMark = 0;
+
+function showMark(index) {
+  marks[currentMark]?.removeAttribute('data-current');
+  currentMark = marks.length ? (index + marks.length) % marks.length : 0;
+  marks[currentMark]?.setAttribute('data-current', '');
+  marks[currentMark]?.scrollIntoView({ block: 'center' });
+  $('matches').textContent = $('needle').value ? `${marks.length ? currentMark + 1 : 0}/${marks.length}` : '';
+}
+
+function search() {
+  const doc = tab.frame.contentDocument;
+  if (!doc?.body) return;
+  marks = markMatches(doc, $('needle').value);
+  currentMark = 0;
+  showMark(0);
+}
+
+function openFind() {
+  if (configOpen || !tab.page) return;
+  $('findbar').hidden = false;
+  $('needle').focus();
+  $('needle').select();
+  search();
+}
+
+function closeFind() {
+  $('findbar').hidden = true;
+  const doc = tab?.frame.contentDocument;
+  if (doc?.body) clearMarks(doc);
+  marks = [];
+}
+
+function onKey(event) {
+  const command = event.ctrlKey || event.metaKey;
+  const key = event.key.toLowerCase();
+  if (command && key === 't') {
+    event.preventDefault();
+    newTab();
+  } else if (command && key === 'w') {
+    event.preventDefault();
+    closeTab(tab);
+  } else if (event.ctrlKey && key === 'tab') {
+    event.preventDefault();
+    select(tabs[(tabs.indexOf(tab) + (event.shiftKey ? tabs.length - 1 : 1)) % tabs.length]);
+  } else if (command && key === 'f') {
+    event.preventDefault();
+    openFind();
+  } else if (key === 'escape' && !$('findbar').hidden) {
+    closeFind();
+  } else if (key === 'enter' && event.shiftKey && event.target === $('needle')) {
+    event.preventDefault();
+    showMark(currentMark - 1);
+  }
+}
+
+document.addEventListener('keydown', onKey);
+$('find').addEventListener('click', openFind);
+$('needle').addEventListener('input', search);
+$('findbar').addEventListener('submit', (e) => { e.preventDefault(); showMark(currentMark + 1); });
+$('find-previous').addEventListener('click', () => showMark(currentMark - 1));
+$('find-close').addEventListener('click', closeFind);
 
 $('bar').addEventListener('submit', (e) => { e.preventDefault(); open($('address').value); });
 $('home').addEventListener('click', home);
-$('back').addEventListener('click', () => { const url = trail.pop(); url ? open(url, true) : home(); });
+$('back').addEventListener('click', () => {
+  if (configOpen) {
+    configOpen = false;
+    refresh();
+  } else if (tab.back.length) open(tab.back.at(-1), 'back');
+  else home();
+});
+$('forward').addEventListener('click', () => {
+  if (tab.forward.length) open(tab.forward.at(-1), 'forward');
+});
 $('theme').addEventListener('click', () => { data.theme = dark() ? 'light' : 'dark'; persist(); applyTheme(); });
 system.addEventListener('change', applyTheme);
 
 $('star').addEventListener('click', () => {
+  const { page } = tab;
   const saved = data.favorites.findIndex((f) => f.url === page.url);
   if (saved >= 0) data.favorites.splice(saved, 1);
-  else data.favorites.push({ url: page.url, title: page.markdown.match(/^#{1,3} +(.+)$/m)?.[1] ?? page.url });
+  else data.favorites.push({ url: page.url, title: titleOf(page) });
   persist();
   updateStar();
 });
@@ -169,12 +405,17 @@ $('download').addEventListener('change', async () => {
   const format = $('download').value;
   $('download').value = '';
   if (!format) return;
-  status('Baixando…');
+  status(t('downloading'));
   try {
-    status(`Salvo em ${await invoke('download', { url: page.url, format })}`);
+    status(`${t('saved_at')} ${await invoke('download', { url: tab.page.url, format })}`);
   } catch (error) {
-    status(String(error));
+    fail(error);
   }
 });
 
-invoke('load').then((loaded) => { data = loaded; applyTheme(); home(); }, (e) => { loadError = String(e); status(loadError); show('start'); });
+newTab();
+applyLanguage();
+invoke('load').then(
+  (loaded) => { data = loaded; applyLanguage(); applyTheme(); refresh(); },
+  (e) => { loadError = String(e); tab.status = translate(lang, loadError); refresh(); },
+);

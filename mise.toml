@@ -61,3 +61,9 @@ description = "Android APK (arm64, API 30+, debug signed)"
 depends = ["setup", "android:setup"]
 tools = { rust = "{{vars.rust}}", node = "{{vars.node}}", java = "{{vars.java}}", android-sdk = "{{vars.android_sdk}}" }
 run = "scripts/build-apk.sh"
+
+[tasks."android:emulator"]
+description = "Start an Android emulator that can run the arm64 APK"
+depends = ["android:setup"]
+tools = { java = "{{vars.java}}", android-sdk = "{{vars.android_sdk}}" }
+run = "scripts/android-emulator.sh"

@@ -1,60 +1,83 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Hemo</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <nav id="tabs"></nav>
   <header>
-    <button id="back" title="Voltar" aria-label="Voltar">←</button>
-    <button id="home" title="Início" aria-label="Início">⌂</button>
-    <form id="bar"><input id="address" placeholder="Endereço ou busca" autocomplete="off" spellcheck="false"></form>
-    <button id="star" title="Salvar nos favoritos" aria-label="Favoritar">☆</button>
-    <select id="download" title="Baixar" aria-label="Baixar">
+    <button id="back" data-i18n-title="back">←</button>
+    <button id="forward" data-i18n-title="forward">→</button>
+    <button id="home" data-i18n-title="home">⌂</button>
+    <form id="bar"><input id="address" data-i18n-placeholder="address" autocomplete="off" spellcheck="false"></form>
+    <button id="find" data-i18n-title="find">🔍</button>
+    <button id="star" data-i18n-title="favorite">☆</button>
+    <select id="download" data-i18n-title="download">
       <option value="">⤓</option><option value="md">.md</option><option value="html">.html</option>
       <option value="txt">.txt</option><option value="pdf">.pdf</option><option value="png">.png</option>
     </select>
-    <button id="theme" title="Tema claro/escuro" aria-label="Tema">◐</button>
-    <button id="settings" title="Regras por site" aria-label="Configurações">⚙</button>
+    <button id="theme" data-i18n-title="theme">◐</button>
+    <button id="settings" data-i18n-title="settings">⚙</button>
   </header>
+  <form id="findbar" hidden>
+    <input id="needle" data-i18n-placeholder="find" autocomplete="off" spellcheck="false">
+    <span id="matches"></span>
+    <button type="button" id="find-previous" data-i18n-title="find_previous">↑</button>
+    <button type="submit" id="find-next" data-i18n-title="find_next">↓</button>
+    <button type="button" id="find-close" data-i18n-title="close">✕</button>
+  </form>
   <p id="status" role="status"></p>
   <main>
     <section id="start">
-      <h1>Favoritos</h1>
+      <h1 data-i18n="favorites">Favorites</h1>
       <ul id="favorites"></ul>
-      <p id="empty">Abra uma página e clique em ☆ para salvá-la aqui.</p>
+      <p id="empty" data-i18n="empty"></p>
     </section>
-    <iframe id="page" title="Página em Markdown" hidden></iframe>
+    <div id="frames"></div>
     <section id="config" hidden>
-      <h1>Configurações</h1>
-      <label>Buscador (%s é o texto) <input id="search" placeholder="https://html.duckduckgo.com/html/?q=%s"></label>
-      <h2>Regras por site</h2>
-      <p>Aplicadas de cima para baixo; a de baixo vence. Padrões: <code>*</code>, <code>*.google.*/</code> ou <code>regex:...</code></p>
-      <p>Com headers além de Accept, Accept-Language e DNT, o app baixa a página ele mesmo: os scripts dela não recebem os headers, para não vazarem a outros domínios.</p>
-      <p>No Flatpak, um CSS em arquivo precisa estar na pasta Downloads.</p>
+      <h1 data-i18n="settings">Settings</h1>
+      <label><span data-i18n="language">Language</span>
+        <select id="language">
+          <option value="" data-i18n="auto">Automatic</option>
+          <option value="en">English</option>
+          <option value="pt-BR">Português (Brasil)</option>
+          <option value="es-ES">Español (España)</option>
+        </select></label>
+      <label><span data-i18n="search_engine"></span> <input id="search" placeholder="https://html.duckduckgo.com/html/?q=%s"></label>
+      <h2 data-i18n="rules"></h2>
+      <p data-i18n="rules_help"></p>
+      <p data-i18n="headers_help"></p>
+      <p data-i18n="flatpak_help"></p>
       <div id="rules"></div>
-      <button id="add-rule">Nova regra</button>
-      <button id="save-config">Salvar</button>
+      <button id="add-rule" data-i18n="new_rule"></button>
+      <button id="save-config" data-i18n="save"></button>
+      <h2 data-i18n="backup"></h2>
+      <p data-i18n="backup_help"></p>
+      <button id="export" data-i18n="export"></button>
+      <button id="import" data-i18n="import"></button>
     </section>
   </main>
   <template id="rule">
     <fieldset>
-      <label>Padrão do site <input name="pattern" placeholder="*"></label>
-      <label>Headers (Nome: valor) <textarea name="headers"></textarea></label>
-      <label>Cookies (nome=valor) <textarea name="cookies"></textarea></label>
-      <label>Parâmetros de URL (nome=valor) <textarea name="params"></textarea></label>
+      <label><span data-i18n="pattern"></span> <input name="pattern" placeholder="*"></label>
+      <label><span data-i18n="headers"></span> <textarea name="headers"></textarea></label>
+      <label><span data-i18n="cookies"></span> <textarea name="cookies"></textarea></label>
+      <label><span data-i18n="params"></span> <textarea name="params"></textarea></label>
       <label>User-Agent <input name="user_agent"></label>
-      <label>CSS claro (URL ou arquivo) <input name="css_light"></label>
-      <label>CSS escuro (URL ou arquivo) <input name="css_dark"></label>
-      <label class="check"><input type="checkbox" name="css_replace"> Substituir o CSS das regras acima</label>
-      <button data-act="up">↑</button> <button data-act="down">↓</button> <button data-act="remove">Excluir</button>
+      <label><span data-i18n="css_light"></span> <input name="css_light"></label>
+      <label><span data-i18n="css_dark"></span> <input name="css_dark"></label>
+      <label class="check"><input type="checkbox" name="css_replace"> <span data-i18n="css_replace"></span></label>
+      <button data-act="up">↑</button> <button data-act="down">↓</button> <button data-act="remove" data-i18n="remove"></button>
     </fieldset>
   </template>
   <script src="vendor/markdown-it.min.js"></script>
   <script src="vendor/purify.min.js"></script>
   <script src="media.js"></script>
+  <script src="i18n.js"></script>
+  <script src="find.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

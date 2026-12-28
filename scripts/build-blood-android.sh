@@ -8,11 +8,15 @@ mkdir -p build
 out=$PWD/build/blood-browser-android-arm64
 # memfd_create needs API 30, and compiler 0.0.21 always links with android28.
 # The wrapper repeats --target at the end, where it wins.
+clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+"$clang" --target=aarch64-linux-android30 -O2 -c patches/android-uname.c -o build/android-uname.o
 cat > build/android-cc <<EOF
 #!/bin/sh
 clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
 # Everything after "--" is a file name, so --target cannot go there.
 for a in "\$@"; do [ "\$a" = -- ] && exec "\$clang" "\$@"; done
+# Only the link step asks for libm; it also gets the uname replacement.
+for a in "\$@"; do [ "\$a" = -lm ] && exec "\$clang" "\$@" "$PWD/build/android-uname.o" --target=aarch64-linux-android30; done
 exec "\$clang" "\$@" --target=aarch64-linux-android30
 EOF
 chmod +x build/android-cc

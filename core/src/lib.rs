@@ -3,6 +3,18 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
+/// DuckDuckGo results point to a page that redirects with JavaScript; go straight to the target.
+fn unwrap_redirect(url: Url) -> Url {
+    let host = url.host_str().unwrap_or("");
+    if (host == "duckduckgo.com" || host.ends_with(".duckduckgo.com")) && url.path() == "/l/" {
+        let target = url.query_pairs().find(|(k, _)| k == "uddg").and_then(|(_, v)| Url::parse(&v).ok());
+        if let Some(target) = target.filter(|t| matches!(t.scheme(), "http" | "https")) {
+            return target;
+        }
+    }
+    url
+}
+
 pub const SEARCH: &str = "https://html.duckduckgo.com/html/?q=%s";
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
@@ -37,20 +49,20 @@ pub struct Effective {
 pub fn normalize(input: &str, search: &str) -> Result<String, String> {
     let text = input.trim();
     if text.is_empty() {
-        return Err("Digite um endereço ou uma busca.".into());
+        return Err("err.empty".into());
     }
     let lower = text.to_ascii_lowercase();
     if lower.starts_with("http://") || lower.starts_with("https://") {
-        return Url::parse(text).map(Into::into).map_err(|e| format!("Endereço inválido: {e}"));
+        return Url::parse(text).map(|u| unwrap_redirect(u).into()).map_err(|e| format!("err.invalid|{e}"));
     }
     if ["file:", "data:", "javascript:", "about:", "ftp:"].iter().any(|s| lower.starts_with(s)) {
-        return Err("Só são aceitos endereços http e https.".into());
+        return Err("err.scheme".into());
     }
     let host = text.split(['/', '?', '#']).next().unwrap_or("");
     let looks_like_host = !text.contains(char::is_whitespace)
         && (host.contains('.') || host == "localhost" || host.starts_with("localhost:"));
     if looks_like_host {
-        return Url::parse(&format!("https://{text}")).map(Into::into).map_err(|e| format!("Endereço inválido: {e}"));
+        return Url::parse(&format!("https://{text}")).map(|u| unwrap_redirect(u).into()).map_err(|e| format!("err.invalid|{e}"));
     }
     let query: String = url::form_urlencoded::byte_serialize(text.as_bytes()).collect();
     let template = if search.contains("%s") { search } else { SEARCH };
@@ -96,7 +108,7 @@ fn set(list: &mut Vec<(String, String)>, key: String, value: String) {
 
 /// Applies the rules in list order: the lower one wins.
 pub fn apply(rules: &[Rule], url: &str) -> Result<Effective, String> {
-    let original = Url::parse(url).map_err(|e| format!("Endereço inválido: {e}"))?;
+    let original = Url::parse(url).map_err(|e| format!("err.invalid|{e}"))?;
     let mut target = original.clone();
     let mut out = Effective::default();
     let mut params: Vec<(String, String)> = Vec::new();
@@ -145,7 +157,7 @@ pub fn blood_args(command: &str, eff: &Effective, file: Option<&str>) -> Result<
     let mut args = vec![command.to_string(), target, "--timeout-ms".into(), "30000".into()];
     let mut push = |flag: &str, value: String| {
         if value.contains(['\r', '\n', '\0']) {
-            return Err(format!("Valor com quebra de linha em {flag}."));
+            return Err(format!("err.newline|{flag}"));
         }
         args.push(flag.to_string());
         args.push(value);
@@ -180,6 +192,14 @@ mod tests {
         assert_eq!(normalize("black cat", SEARCH).unwrap(), "https://html.duckduckgo.com/html/?q=black+cat");
         assert!(normalize("file:///etc/passwd", SEARCH).is_err());
         assert!(normalize("javascript:alert(1)", SEARCH).is_err());
+    }
+
+    #[test]
+    fn unwraps_search_redirects() {
+        let link = "https://duckduckgo.com/l/?uddg=https%3A%2F%2Frust%2Dlang.org%2F&rut=abc";
+        assert_eq!(normalize(link, SEARCH).unwrap(), "https://rust-lang.org/");
+        let bad = "https://duckduckgo.com/l/?uddg=file%3A%2F%2F%2Fetc%2Fpasswd";
+        assert_eq!(normalize(bad, SEARCH).unwrap(), bad);
     }
 
     #[test]

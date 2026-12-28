@@ -1,10 +1,13 @@
 use hemo_core::{apply, blood_args, is_protected, normalize, Effective, Rule, SEARCH};
 use serde::{Deserialize, Serialize};
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::io::Write;
 use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_fs::{FsExt, OpenOptions};
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -13,12 +16,19 @@ struct Data {
     rules: Vec<Rule>,
     search: String,
     theme: String,
+    language: String,
 }
 
 #[derive(Serialize, Deserialize)]
 struct Favorite {
     title: String,
     url: String,
+}
+
+#[derive(Deserialize)]
+struct BloodResult {
+    url: String,
+    content: String,
 }
 
 #[derive(Serialize)]
@@ -39,7 +49,7 @@ fn data_file(app: &AppHandle) -> Result<PathBuf, String> {
 fn read_data(app: &AppHandle) -> Result<Data, String> {
     match std::fs::read(data_file(app)?) {
         // A corrupted file is an error, so empty data never overwrites it.
-        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| format!("hemo.json inválido: {e}")),
+        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| format!("err.data|{e}")),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Data::default()),
         Err(e) => Err(e.to_string()),
     }
@@ -56,6 +66,51 @@ fn save(app: AppHandle, data: Data) -> Result<(), String> {
     let tmp = file.with_extension("tmp");
     let json = serde_json::to_vec_pretty(&data).map_err(|e| e.to_string())?;
     std::fs::write(&tmp, json).and_then(|_| std::fs::rename(&tmp, &file)).map_err(|e| e.to_string())
+}
+
+/// Returns false if the user cancels. The dialog also works with Android's content URIs.
+#[tauri::command]
+async fn export_settings(app: AppHandle) -> Result<bool, String> {
+    let json = serde_json::to_vec_pretty(&read_data(&app)?).map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(path) = app.dialog().file().set_file_name("hemo-settings.json").blocking_save_file() else {
+            return Ok(false);
+        };
+        let mut options = OpenOptions::new();
+        options.write(true).create(true).truncate(true);
+        app.fs().open(path, options).and_then(|mut file| file.write_all(&json)).map_err(|e| e.to_string())?;
+        Ok(true)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Only a file with the shape of an export is accepted, so a wrong pick cannot wipe the settings.
+fn parse_settings(bytes: &[u8]) -> Result<Data, String> {
+    let value: serde_json::Value = serde_json::from_slice(bytes).map_err(|e| format!("err.import|{e}"))?;
+    if !value["favorites"].is_array() || !value["rules"].is_array() {
+        return Err("err.import".into());
+    }
+    serde_json::from_value(value).map_err(|e| format!("err.import|{e}"))
+}
+
+/// Replaces the settings, keeping the previous file as `hemo.json.bak`. `None` means cancelled.
+#[tauri::command]
+async fn import_settings(app: AppHandle) -> Result<Option<Data>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(path) = app.dialog().file().blocking_pick_file() else {
+            return Ok(None);
+        };
+        let data = parse_settings(&app.fs().read(path).map_err(|e| e.to_string())?)?;
+        let current = data_file(&app)?;
+        if current.exists() {
+            std::fs::copy(&current, current.with_extension("json.bak")).map_err(|e| e.to_string())?;
+        }
+        save(app.clone(), data)?;
+        read_data(&app).map(Some)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 fn http(timeout: u64) -> ureq::Agent {
@@ -97,7 +152,7 @@ fn resolve(app: &AppHandle, rules: &[Rule], url: &str) -> Result<(Effective, Opt
         if !eff.user_agent.is_empty() {
             request = request.header("User-Agent", &eff.user_agent);
         }
-        let mut response = request.call().map_err(|e| format!("Falha ao acessar {}: {e}", eff.url))?;
+        let mut response = request.call().map_err(|e| format!("err.fetch|{}: {e}", eff.url))?;
         if response.status().is_redirection() {
             if let Some(next) = response.headers().get("location").and_then(|l| l.to_str().ok()) {
                 let base = url::Url::parse(&eff.url).map_err(|e| e.to_string())?;
@@ -116,12 +171,12 @@ fn resolve(app: &AppHandle, rules: &[Rule], url: &str) -> Result<(Effective, Opt
             .map_err(|e| e.to_string())?;
         return Ok((eff, Some(file)));
     }
-    Err("Redirecionamentos demais.".into())
+    Err("err.redirects".into())
 }
 
 fn args_for(command: &str, eff: &Effective, fetched: &Option<Fetched>) -> Result<Vec<String>, String> {
     let file = match fetched {
-        Some(f) => Some(url::Url::from_file_path(&f.0).map_err(|_| "Caminho temporário inválido.")?.to_string()),
+        Some(f) => Some(url::Url::from_file_path(&f.0).map_err(|_| "err.temp")?.to_string()),
         None => None,
     };
     blood_args(command, eff, file.as_deref())
@@ -141,7 +196,7 @@ fn bundled_blood(app: &AppHandle) -> Result<PathBuf, String> {
         std::fs::create_dir_all(&dir)
             .and_then(|_| std::fs::write(&tmp, BYTES))
             .and_then(|_| std::fs::rename(&tmp, &file))
-            .map_err(|e| format!("Não foi possível extrair o Blood: {e}"))?;
+            .map_err(|e| format!("err.extract|{e}"))?;
     }
     Ok(file)
 }
@@ -161,7 +216,7 @@ fn bundled_blood(_app: &AppHandle) -> Result<PathBuf, String> {
     maps.lines()
         .find_map(|line| line.find('/').map(|at| &line[at..]).filter(|path| path.ends_with("/libhemo_lib.so")))
         .map(|path| PathBuf::from(path).with_file_name("libblood.so"))
-        .ok_or_else(|| "Blood não encontrado no APK.".to_string())
+        .ok_or_else(|| "err.blood_missing".to_string())
 }
 
 /// `HEMO_BLOOD` overrides the executable.
@@ -184,9 +239,11 @@ fn blood(app: &AppHandle) -> Result<Command, String> {
 }
 
 fn run_blood(app: &AppHandle, args: &[String]) -> Result<Vec<u8>, String> {
-    let out = blood(app)?.args(args).output().map_err(|e| format!("Não foi possível abrir o Blood: {e}"))?;
+    let out = blood(app)?.args(args).output().map_err(|e| format!("err.blood|{e}"))?;
     if !out.status.success() {
-        return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+        let message = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        // A killed process says nothing; report how it ended.
+        return Err(if message.is_empty() { format!("err.blood|{}", out.status) } else { message });
     }
     Ok(out.stdout)
 }
@@ -213,19 +270,23 @@ fn load_page(app: &AppHandle, input: &str) -> Result<Page, String> {
     let data = read_data(app)?;
     let url = normalize(input, &data.search)?;
     let (eff, fetched) = resolve(app, &data.rules, &url)?;
-    let markdown = String::from_utf8_lossy(&run_blood(app, &args_for("markdown", &eff, &fetched)?)?).into_owned();
+    let mut args = args_for("markdown", &eff, &fetched)?;
+    args.push("--json".into());
+    let result: BloodResult = serde_json::from_slice(&run_blood(app, &args)?).map_err(|e| format!("err.blood|{e}"))?;
+    let markdown = result.content;
+    let url = if fetched.is_none() && result.url.starts_with("http") { result.url } else { eff.url.clone() };
     let mut warnings = Vec::new();
     if fetched.is_some() {
-        warnings.push("Headers protegidos: os scripts da página não os recebem.".to_string());
+        warnings.push("warn.protected".to_string());
     }
     let mut sheets = |sources: &[String]| {
         sources
             .iter()
-            .filter_map(|s| css(app, s).map_err(|e| warnings.push(format!("CSS {s}: {e}"))).ok())
+            .filter_map(|s| css(app, s).map_err(|e| warnings.push(format!("warn.css|{s}: {e}"))).ok())
             .collect::<Vec<_>>()
     };
     let (css_light, css_dark) = (sheets(&eff.css_light), sheets(&eff.css_dark));
-    Ok(Page { url: eff.url, markdown, css_light, css_dark, warnings })
+    Ok(Page { url, markdown, css_light, css_dark, warnings })
 }
 
 fn save_download(app: &AppHandle, input: &str, format: &str) -> Result<String, String> {
@@ -235,7 +296,7 @@ fn save_download(app: &AppHandle, input: &str, format: &str) -> Result<String, S
         "txt" => ("text", "txt"),
         "pdf" => ("pdf", "pdf"),
         "png" => ("screenshot", "png"),
-        _ => return Err("Formato desconhecido.".into()),
+        _ => return Err("err.format".into()),
     };
     let data = read_data(app)?;
     let (eff, fetched) = resolve(app, &data.rules, &normalize(input, &data.search)?)?;
@@ -246,7 +307,7 @@ fn save_download(app: &AppHandle, input: &str, format: &str) -> Result<String, S
     // Never overwrite an earlier download.
     let file = (0..).map(|n| dir.join(if n == 0 { format!("{name}.{ext}") } else { format!("{name}-{n}.{ext}") }))
         .find(|f| !f.exists())
-        .ok_or("Sem nome livre.")?;
+        .ok_or("err.name")?;
     let mut args = args_for(command, &eff, &fetched)?;
     if command == "screenshot" {
         args.push("--full-page".into());
@@ -273,7 +334,9 @@ async fn download(app: AppHandle, url: String, format: String) -> Result<String,
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![load, save, open_page, download])
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
+        .invoke_handler(tauri::generate_handler![load, save, open_page, download, export_settings, import_settings])
         .run(tauri::generate_context!())
         .expect("failed to start Hemo");
 }

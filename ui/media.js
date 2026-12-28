@@ -8,6 +8,7 @@ function mediaKind(href, web = true) {
   if (/\.(mp3|ogg|oga|wav|m4a|aac|flac|opus)$/i.test(url.pathname)) return 'audio';
   const youtube = web && /^(www\.)?youtube(-nocookie)?\.com$/.test(url.hostname) && url.pathname.startsWith('/embed/');
   const vimeo = url.hostname === 'player.vimeo.com' && url.pathname.startsWith('/video/');
-  return youtube || vimeo ? 'iframe' : null;
+  const blogger = url.hostname === 'www.blogger.com' && url.pathname === '/video.g';
+  return youtube || vimeo || blogger ? 'iframe' : null;
 }
 if (typeof module !== 'undefined') module.exports = { mediaKind };
