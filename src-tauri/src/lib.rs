@@ -1,6 +1,5 @@
-use hemo_core::{apply, blood_args, is_protected, normalize, Effective, Now, Rule, SEARCH};
+use hemo_core::{apply, cache, blood_args, is_protected, normalize, Effective, Now, Rule, SEARCH};
 use serde::{Deserialize, Serialize};
-use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::Command;
@@ -18,6 +17,35 @@ struct Data {
     theme: String,
     language: String,
     disable_history: bool,
+    disable_cache: bool,
+    /// Cache limit in MB; 0 is the default.
+    cache_mb: u32,
+}
+
+const DEFAULT_CACHE_MB: u32 = 50;
+/// A cached page is shown for this long; typing the address again reloads it.
+const PAGE_MAX_AGE: Duration = Duration::from_secs(60 * 60);
+
+impl Data {
+    fn cache_limit(&self) -> u64 {
+        let mb = if self.cache_mb == 0 { DEFAULT_CACHE_MB } else { self.cache_mb.min(1024) };
+        u64::from(mb) * 1024 * 1024
+    }
+}
+
+/// Its own folder: the rest of the app cache is also Blood's home on Android.
+fn cache_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app.path().app_cache_dir().map_err(|e| e.to_string())?.join("pages"))
+}
+
+/// What is needed to show a page again. Stylesheets are kept as sources.
+#[derive(Serialize, Deserialize)]
+struct Cached {
+    key: String,
+    url: String,
+    markdown: String,
+    css_light: Vec<String>,
+    css_dark: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -29,6 +57,7 @@ struct Favorite {
 #[derive(Deserialize)]
 struct BloodResult {
     url: String,
+    status: u16,
     content: String,
 }
 
@@ -70,7 +99,20 @@ fn write_json<T: Serialize>(file: PathBuf, value: &T) -> Result<(), String> {
 
 #[tauri::command]
 fn save(app: AppHandle, data: Data) -> Result<(), String> {
-    write_json(data_file(&app)?, &data)
+    write_json(data_file(&app)?, &data)?;
+    let dir = cache_dir(&app)?;
+    // Turning the cache off also removes what it holds.
+    if data.disable_cache {
+        cache::clear(&dir).map_err(|e| e.to_string())?;
+    } else {
+        cache::trim(&dir, data.cache_limit());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn clear_cache(app: AppHandle) -> Result<(), String> {
+    cache::clear(&cache_dir(&app)?).map_err(|e| e.to_string())
 }
 
 /// History lives in its own file, so it is not part of a settings export.
@@ -279,45 +321,79 @@ fn run_blood(app: &AppHandle, args: &[String]) -> Result<Vec<u8>, String> {
     Ok(out.stdout)
 }
 
-/// Local or remote CSS; remote files are downloaded once and cached.
-fn css(app: &AppHandle, source: &str) -> Result<String, String> {
+/// Local or remote CSS; remote files are kept in the cache.
+fn css(app: &AppHandle, data: &Data, source: &str) -> Result<String, String> {
     if !source.starts_with("http://") && !source.starts_with("https://") {
         return std::fs::read_to_string(source).map_err(|e| e.to_string());
     }
-    let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("css");
-    let mut hash = DefaultHasher::new();
-    source.hash(&mut hash);
-    let file = dir.join(format!("{:016x}.css", hash.finish()));
-    if let Ok(cached) = std::fs::read_to_string(&file) {
-        return Ok(cached);
+    let dir = cache_dir(app)?;
+    let name = cache::name(source, "css");
+    if !data.disable_cache {
+        if let Some(cached) = cache::read(&dir, &name, None).and_then(|b| String::from_utf8(b).ok()) {
+            return Ok(cached);
+        }
     }
     let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(15))).build().into();
     let body = agent.get(source).call().and_then(|mut r| r.body_mut().read_to_string()).map_err(|e| e.to_string())?;
-    std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&file, &body)).map_err(|e| e.to_string())?;
+    if !data.disable_cache {
+        cache::write(&dir, &name, body.as_bytes(), data.cache_limit());
+    }
     Ok(body)
 }
 
-fn load_page(app: &AppHandle, input: &str) -> Result<Page, String> {
+fn show(app: &AppHandle, data: &Data, page: Cached, mut warnings: Vec<String>) -> Page {
+    let mut sheets = |sources: &[String]| {
+        sources
+            .iter()
+            .filter_map(|s| css(app, data, s).map_err(|e| warnings.push(format!("warn.css|{s}: {e}"))).ok())
+            .collect::<Vec<_>>()
+    };
+    let (css_light, css_dark) = (sheets(&page.css_light), sheets(&page.css_dark));
+    Page { url: page.url, markdown: page.markdown, css_light, css_dark, warnings }
+}
+
+/// `reload` skips the cached copy and replaces it.
+fn load_page(app: &AppHandle, input: &str, reload: bool) -> Result<Page, String> {
     let data = read_data(app)?;
     let url = normalize(input, &data.search)?;
+    // Rules as written, not expanded: a `{timestamp}` must not make every request a new page.
+    // Only their hash is stored, since they may hold tokens.
+    let rules = serde_json::to_string(&data.rules).map_err(|e| e.to_string())?;
+    let key = format!("{url}\n{}", cache::name(&rules, "rules"));
+    let dir = cache_dir(app)?;
+    let name = cache::name(&key, "json");
+    if !reload && !data.disable_cache {
+        let found = cache::read(&dir, &name, Some(PAGE_MAX_AGE))
+            .and_then(|bytes| serde_json::from_slice::<Cached>(&bytes).ok())
+            .filter(|cached| cached.key == key);
+        if let Some(cached) = found {
+            return Ok(show(app, &data, cached, Vec::new()));
+        }
+    }
     let (eff, fetched) = resolve(app, &data.rules, &url)?;
     let mut args = args_for("markdown", &eff, &fetched)?;
     args.push("--json".into());
     let result: BloodResult = serde_json::from_slice(&run_blood(app, &args)?).map_err(|e| format!("err.blood|{e}"))?;
-    let markdown = result.content;
-    let url = if fetched.is_none() && result.url.starts_with("http") { result.url } else { eff.url.clone() };
-    let mut warnings = Vec::new();
-    if fetched.is_some() {
-        warnings.push("warn.protected".to_string());
-    }
-    let mut sheets = |sources: &[String]| {
-        sources
-            .iter()
-            .filter_map(|s| css(app, s).map_err(|e| warnings.push(format!("warn.css|{s}: {e}"))).ok())
-            .collect::<Vec<_>>()
+    // Pages requested with headers or cookies of the user may be private: never written to disk.
+    let private = fetched.is_some() || !eff.cookies.is_empty();
+    let ok = (200..300).contains(&result.status);
+    let page = Cached {
+        key,
+        url: if fetched.is_none() && result.url.starts_with("http") { result.url } else { eff.url.clone() },
+        markdown: result.content,
+        css_light: eff.css_light.clone(),
+        css_dark: eff.css_dark.clone(),
     };
-    let (css_light, css_dark) = (sheets(&eff.css_light), sheets(&eff.css_dark));
-    Ok(Page { url, markdown, css_light, css_dark, warnings })
+    if !data.disable_cache {
+        if ok && !private {
+            let bytes = serde_json::to_vec(&page).map_err(|e| e.to_string())?;
+            cache::write(&dir, &name, &bytes, data.cache_limit());
+        } else {
+            let _ = std::fs::remove_file(dir.join(&name));
+        }
+    }
+    let warnings = if fetched.is_some() { vec!["warn.protected".to_string()] } else { Vec::new() };
+    Ok(show(app, &data, page, warnings))
 }
 
 fn save_download(app: &AppHandle, input: &str, format: &str) -> Result<String, String> {
@@ -363,8 +439,8 @@ fn save_download(app: &AppHandle, input: &str, format: &str) -> Result<String, S
 }
 
 #[tauri::command]
-async fn open_page(app: AppHandle, input: String) -> Result<Page, String> {
-    tauri::async_runtime::spawn_blocking(move || load_page(&app, &input)).await.map_err(|e| e.to_string())?
+async fn open_page(app: AppHandle, input: String, reload: bool) -> Result<Page, String> {
+    tauri::async_runtime::spawn_blocking(move || load_page(&app, &input, reload)).await.map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -377,7 +453,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .invoke_handler(tauri::generate_handler![load, save, load_history, save_history, open_page, download, export_settings, import_settings])
+        .invoke_handler(tauri::generate_handler![load, save, load_history, save_history, clear_cache, open_page, download, export_settings, import_settings])
         .run(tauri::generate_context!())
         .expect("failed to start Hemo");
 }

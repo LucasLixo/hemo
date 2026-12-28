@@ -1,4 +1,5 @@
 //! Per-site rules, URL normalization and Blood Browser arguments.
+pub mod cache;
 mod vars;
 pub use vars::Now;
 use vars::{expand, variables};

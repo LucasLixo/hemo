@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const md = window.markdownit({ html: false, linkify: true });
 const system = matchMedia('(prefers-color-scheme: dark)');
 
-let data = { favorites: [], rules: [], search: '', theme: '', language: '', disable_history: false };
+let data = { favorites: [], rules: [], search: '', theme: '', language: '', disable_history: false, disable_cache: false, cache_mb: 0 };
 let visits = []; // newest first
 // Each tab keeps its own iframe, so switching keeps the scroll position and playing media.
 let tabs = [];
@@ -183,7 +183,8 @@ function playerPage(input) {
 }
 
 // `move` is 'back' or 'forward' when walking the history of the tab.
-async function open(input, move, target = tab) {
+// `reload` asks for a fresh copy instead of the cached page.
+async function open(input, move, target = tab, reload = false) {
   const current = ++target.request;
   const setStatus = (text) => {
     target.status = text;
@@ -192,7 +193,7 @@ async function open(input, move, target = tab) {
   setStatus(t('loading'));
   $('address').blur(); // closes the on-screen keyboard
   try {
-    const result = playerPage(input) ?? await invoke('open_page', { input });
+    const result = playerPage(input) ?? await invoke('open_page', { input, reload });
     if (current !== target.request) return; // a newer request took over
     if (move === 'back') {
       target.back.pop();
@@ -330,6 +331,8 @@ function fillSettings() {
   $('search').value = data.search;
   $('language').value = data.language;
   $('keep-history').checked = !data.disable_history;
+  $('keep-cache').checked = !data.disable_cache;
+  $('cache-mb').value = data.cache_mb || 50;
   $('rules').replaceChildren();
   data.rules.forEach(addRule);
 }
@@ -363,11 +366,17 @@ $('settings').addEventListener('click', () => {
   panel = 'config';
   refresh();
 });
+$('clear-cache').addEventListener('click', () => {
+  invoke('clear_cache').then(() => status(t('cache_cleared')), fail);
+});
 $('add-rule').addEventListener('click', () => addRule());
 $('save-config').addEventListener('click', async () => {
   data.search = $('search').value.trim();
   data.language = $('language').value;
   data.disable_history = !$('keep-history').checked;
+  data.disable_cache = !$('keep-cache').checked;
+  // A whole number from 1 to 1024; anything else is the default.
+  data.cache_mb = Math.min(Math.max(Math.trunc(Number($('cache-mb').value)) || 0, 0), 1024);
   data.rules = [...$('rules').children].map((box) => Object.fromEntries(
     [...box.querySelectorAll('[name]')].map((f) => [f.name, f.type === 'checkbox' ? f.checked : f.value.trim()]),
   )).filter((rule) => rule.pattern);
@@ -441,7 +450,7 @@ $('findbar').addEventListener('submit', (e) => { e.preventDefault(); showMark(cu
 $('find-previous').addEventListener('click', () => showMark(currentMark - 1));
 $('find-close').addEventListener('click', closeFind);
 
-$('bar').addEventListener('submit', (e) => { e.preventDefault(); open($('address').value); });
+$('bar').addEventListener('submit', (e) => { e.preventDefault(); open($('address').value, undefined, tab, true); });
 $('home').addEventListener('click', () => home());
 $('back').addEventListener('click', () => {
   if (panel) {
@@ -481,7 +490,10 @@ $('download').addEventListener('change', async () => {
 newTab();
 applyLanguage();
 invoke('load_history').then(
-  (loaded) => { visits = loaded.concat(visits); if (panel === 'history') renderHistory(); },
+  (loaded) => {
+    visits = visits.concat(loaded); // newest first
+    if (panel === 'history') renderHistory();
+  },
   (e) => { historyError = String(e); fail(e); },
 );
 invoke('load').then(

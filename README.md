@@ -16,6 +16,7 @@ A Markdown web page reader: [Blood Browser](https://github.com/context-dot-dev/b
 - `core/`: per-site rules, URL handling and Blood arguments (tested)
 - `src-tauri/`: Blood calls, downloads, favorites and CSS
 - Rule variables: `{url} {origin} {host} {path} {date} {time} {datetime} {timestamp} {http_date} {uuid} {ua_chrome} {ua_firefox} {ua_mobile}`, usable in patterns (literal inside `regex:`), headers, cookies, parameters and User-Agent
+- Page cache with a size limit (50 MB by default, can be turned off). Pages fetched with custom headers or cookies are never stored
 - `ui/`: tabs, find in page, history (can be turned off), settings export/import (English, pt-BR and es-ES)
 - `vendor/blood-browser`: submodule at tag v0.1.10
 
