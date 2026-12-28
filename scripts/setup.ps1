@@ -30,5 +30,4 @@ if (-not (Test-Path $out) -or $found -ne $tag) {
 New-Item -ItemType Directory -Force ui/vendor | Out-Null
 Copy-Item node_modules/markdown-it/dist/browser/markdown-it.umd.min.js ui/vendor/markdown-it.min.js
 Copy-Item node_modules/dompurify/dist/purify.min.js ui/vendor/
-Copy-Item node_modules/water.css/out/light.min.css ui/vendor/water-light.css
-Copy-Item node_modules/water.css/out/dark.min.css ui/vendor/water-dark.css
+Copy-Item node_modules/@picocss/pico/css/pico.classless.min.css ui/vendor/pico.min.css

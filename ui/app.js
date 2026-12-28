@@ -124,14 +124,14 @@ function applyTheme() {
   for (const each of tabs) if (each.page) render(each);
 }
 
-// With no CSS rule, pages use the bundled Water.css.
+// With no CSS rule, pages use the bundled Pico.
 async function defaultCss() {
-  return (await fetch(`vendor/water-${dark() ? 'dark' : 'light'}.css`)).text();
+  return (await fetch('vendor/pico.min.css')).text();
 }
 
 async function render({ page, frame }) {
   const sheets = dark() ? page.css_dark : page.css_light;
-  const css = sheets.length ? sheets.map((s) => forceScheme(s, dark())) : [await defaultCss()];
+  const css = (sheets.length ? sheets : [await defaultCss()]).map((s) => forceScheme(s, dark()));
   const body = DOMPurify.sanitize(md.render(page.markdown), { RETURN_DOM_FRAGMENT: true });
   for (const link of body.querySelectorAll('a[href]')) {
     const kind = mediaKind(link.getAttribute('href'), location.protocol.startsWith('http'));
@@ -156,7 +156,7 @@ async function render({ page, frame }) {
 <meta http-equiv="Content-Security-Policy" content="script-src 'none'">
 <style>mark[data-find] { background: #ffe066; color: #000; } mark[data-current] { background: #ff922b; }
 img, video, iframe { max-width: 100%; } video, audio, iframe { display: block; margin: 8px 0; }
-iframe { width: 100%; aspect-ratio: 16/9; border: 0; }</style>${styles}<body>${holder.innerHTML}</body>`;
+iframe { width: 100%; aspect-ratio: 16/9; border: 0; }</style>${styles}<body><main>${holder.innerHTML}</main></body>`;
 }
 
 // Shows where a link goes, as browsers do at the bottom of the window.
@@ -351,11 +351,9 @@ function addRule(rule = {}) {
   for (const label of node.querySelectorAll('[data-i18n]')) label.textContent = t(label.dataset.i18n);
   const preset = node.querySelector('[data-preset]');
   const [light, dark_] = ['css_light', 'css_dark'].map((name) => node.querySelector(`[name="${name}"]`));
-  // The bundled stylesheet is what an empty rule already gives.
-  const styles = STYLES.slice(1);
-  fillPresets(preset, styles, styles.findIndex((s) => s.light === light.value && s.dark === dark_.value), true);
+  fillPresets(preset, RULE_STYLES, RULE_STYLES.findIndex((s) => s.light === light.value && s.dark === dark_.value), true);
   preset.addEventListener('change', () => {
-    const chosen = styles[preset.value || -1];
+    const chosen = RULE_STYLES[preset.value || -1];
     if (chosen) [light.value, dark_.value] = [chosen.light, chosen.dark];
   });
   // Icon buttons: the name is set here, since `data-i18n` would replace the icon with text.
@@ -379,7 +377,8 @@ $('rules').addEventListener('click', (event) => {
 
 function fillSettings() {
   $('search').value = data.search;
-  fillPresets($('engine'), SEARCH_ENGINES, SEARCH_ENGINES.findIndex((e) => e.url === data.search), true);
+  const engine = data.search === DEFAULT_SEARCH ? '' : data.search;
+  fillPresets($('engine'), SEARCH_ENGINES, SEARCH_ENGINES.findIndex((e) => e.url === engine), true);
   fillPresets($('page-style'), STYLES, styleIndex(data.style_light, data.style_dark), styleIndex(data.style_light, data.style_dark) < 0);
   $('language').value = data.language;
   $('keep-history').checked = !data.disable_history;

@@ -62,7 +62,7 @@ be signed with the same key.
 - Rule variables: `{url} {origin} {host} {path} {date} {time} {datetime} {timestamp} {http_date} {uuid} {ua_chrome} {ua_firefox} {ua_mobile}`, usable in patterns (literal inside `regex:`), headers, cookies, parameters and User-Agent
 - Page cache with a size limit (50 MB by default, can be turned off). Pages fetched with custom headers or cookies are never stored
 - The address of a link shows at the bottom left while the pointer is on it
-- Presets in the settings: search engines and classless stylesheets (from [awesome-css-frameworks](https://github.com/troxler/awesome-css-frameworks) and Pico). Stylesheets other than Water.css are downloaded from jsDelivr
+- Presets in the settings: search engines and classless stylesheets (from [awesome-css-frameworks](https://github.com/troxler/awesome-css-frameworks) and Pico). DuckDuckGo Lite and Pico are the defaults; other stylesheets are downloaded from jsDelivr
 - `ui/`: tabs, find in page, history (can be turned off), settings export/import (English, pt-BR and es-ES)
 - `vendor/blood-browser`: submodule at the release named in `BLOOD_VERSION`
 
@@ -78,5 +78,5 @@ See [CHANGELOG.md](CHANGELOG.md) for versions and known issues.
 ## License
 
 [MIT](LICENSE.txt). Bundled components keep their own licences: Blood Browser (MIT), markdown-it (MIT),
-DOMPurify (Apache 2.0 or MPL 2.0), Water.css (MIT), Material Symbols (Apache 2.0) and the Rust crates
+DOMPurify (Apache 2.0 or MPL 2.0), Pico (MIT), Material Symbols (Apache 2.0) and the Rust crates
 listed in `Cargo.lock`.

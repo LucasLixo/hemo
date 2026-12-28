@@ -30,7 +30,7 @@ fn unwrap_redirect(url: Url) -> Url {
     url
 }
 
-pub const SEARCH: &str = "https://html.duckduckgo.com/html/?q=%s";
+pub const SEARCH: &str = "https://lite.duckduckgo.com/lite/?q=%s";
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -214,7 +214,7 @@ mod tests {
     fn normalizes_input() {
         assert_eq!(normalize("example.com/a", SEARCH).unwrap(), "https://example.com/a");
         assert_eq!(normalize("HTTP://example.com", SEARCH).unwrap(), "http://example.com/");
-        assert_eq!(normalize("black cat", SEARCH).unwrap(), "https://html.duckduckgo.com/html/?q=black+cat");
+        assert_eq!(normalize("black cat", SEARCH).unwrap(), "https://lite.duckduckgo.com/lite/?q=black+cat");
         assert!(normalize("file:///etc/passwd", SEARCH).is_err());
         assert!(normalize("javascript:alert(1)", SEARCH).is_err());
     }
