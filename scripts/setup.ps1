@@ -17,7 +17,9 @@ if (-not (Test-Path $out) -or $found -ne $tag) {
     try {
         Invoke-WebRequest -UseBasicParsing "$base/$asset" -OutFile "$tmp/$asset"
         Invoke-WebRequest -UseBasicParsing "$base/SHA256SUMS" -OutFile "$tmp/SHA256SUMS"
-        $hash = (Get-FileHash "$tmp/$asset" -Algorithm SHA256).Hash.ToLower()
+        # Not Get-FileHash: Windows PowerShell started from PowerShell 7 cannot load it.
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        $hash = -join ($sha.ComputeHash([IO.File]::ReadAllBytes("$tmp/$asset")) | ForEach-Object { $_.ToString('x2') })
         if ((Get-Content "$tmp/SHA256SUMS") -notcontains "$hash  $asset") { throw 'Blood SHA256 mismatch' }
         New-Item -ItemType Directory -Force src-tauri/binaries | Out-Null
         Move-Item -Force "$tmp/$asset" $out
