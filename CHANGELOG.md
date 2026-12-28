@@ -8,7 +8,10 @@ The version number lives in `package.json`, `core/Cargo.toml`, `src-tauri/Cargo.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 ### Added
+- `install.sh`, which builds Hemo from source and installs it on Linux; also attached to the release
 - Optional DNS server for pages, downloads and stylesheets: DNS over HTTPS or plain DNS, with
   presets and a button to test it
 - Optional FlareSolverr server (your own) for sites that block the reader: by rule, or when a site
@@ -33,6 +36,16 @@ The version number lives in `package.json`, `core/Cargo.toml`, `src-tauri/Cargo.
 - Wide tables, as in search results, no longer run off narrow screens
 - MVP.css now follows the dark theme
 - Changing the theme while a page was loading could redraw the previous page
+
+### Known issues
+- The Windows executable is not code-signed. It was checked only by opening a page on a GitHub Actions runner
+- The APK was tested on the Android 15 emulator, not on a physical phone
+- FlareSolverr was tested against a stand-in server with the same messages, not against FlareSolverr itself
+- With another DNS server, images and media on screen still use the DNS of the system
+- Android: status bar icons follow the system theme, not the app theme
+- Some HTML tags, such as `<sup>`, show up as text
+- Open tabs are not restored after restarting
+- YouTube does not play inside the app on Linux
 
 ## [0.2.0] - 2026-12-27
 

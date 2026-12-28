@@ -20,7 +20,7 @@ run_windows = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup
 [tasks.format]
 description = "Format Rust, JavaScript, CSS, HTML, JSON, YAML and shell files"
 tools = { rust = "{{vars.rust}}", node = "{{vars.node}}", shfmt = "{{vars.shfmt}}" }
-run = ["cargo fmt --all", "npm ci", "prettier --write .", "shfmt -w scripts"]
+run = ["cargo fmt --all", "npm ci", "prettier --write .", "shfmt -w scripts install.sh"]
 
 # Changes files but never commits; build everything before committing.
 [tasks.update]
