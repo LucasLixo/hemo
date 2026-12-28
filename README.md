@@ -20,7 +20,7 @@ A Markdown web page reader: [Blood Browser](https://github.com/context-dot-dev/b
 
 ## Status
 - Linux: works as a Flatpak (local install).
-- Android (API 30+, arm64): Blood (patched by `patches/blood-android.patch`) works over adb on Android 15. The app runs on the Android 15 emulator; the APK has not been installed on a physical phone. On Android, page downloads go to the app-specific folder.
+- Android (API 30+, arm64): Blood (patched by `patches/blood-android.patch`) works over adb on Android 15. The app runs on the Android 15 emulator; the APK has not been installed on a physical phone. On Android, downloads open the system save dialog; the system back gesture does not walk the page history.
 - Windows: task and portable `.exe` written, not yet tested on Windows.
 - GitHub Actions: pending.
 - YouTube does not play inside the app on Linux (error 153); it stays a link. Blogger videos play.

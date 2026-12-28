@@ -1,3 +1,9 @@
 {
-  "bundle": { "active": true, "externalBin": [] }
+  "bundle": {
+    "active": true,
+    "externalBin": [],
+    "android": {
+      "minSdkVersion": 30
+    }
+  }
 }

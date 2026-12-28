@@ -233,9 +233,14 @@ function renderFavorites() {
   $('empty').hidden = data.favorites.length > 0;
 }
 
-function home() {
+// Going back to the start screen keeps the page ahead; the home button keeps it behind.
+function home(goingBack = false) {
   tab.request++;
-  if (tab.page) tab.back.push(tab.page.url);
+  if (tab.page && goingBack) tab.forward.push(tab.page.url);
+  else if (tab.page) {
+    tab.back.push(tab.page.url);
+    tab.forward = [];
+  }
   tab.page = null;
   tab.status = '';
   tab.frame.removeAttribute('srcdoc'); // stops any media
@@ -378,13 +383,13 @@ $('find-previous').addEventListener('click', () => showMark(currentMark - 1));
 $('find-close').addEventListener('click', closeFind);
 
 $('bar').addEventListener('submit', (e) => { e.preventDefault(); open($('address').value); });
-$('home').addEventListener('click', home);
+$('home').addEventListener('click', () => home());
 $('back').addEventListener('click', () => {
   if (configOpen) {
     configOpen = false;
     refresh();
   } else if (tab.back.length) open(tab.back.at(-1), 'back');
-  else home();
+  else home(true);
 });
 $('forward').addEventListener('click', () => {
   if (tab.forward.length) open(tab.forward.at(-1), 'forward');
@@ -407,7 +412,8 @@ $('download').addEventListener('change', async () => {
   if (!format) return;
   status(t('downloading'));
   try {
-    status(`${t('saved_at')} ${await invoke('download', { url: tab.page.url, format })}`);
+    const saved = await invoke('download', { url: tab.page.url, format });
+    status(saved ? `${t('saved_at')} ${saved}` : ''); // empty when the save dialog is cancelled
   } catch (error) {
     fail(error);
   }

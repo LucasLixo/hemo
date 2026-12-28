@@ -7,9 +7,13 @@ export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
 [ -x build/blood-browser-android-arm64 ] || mise run build:blood-android
 rustup target add aarch64-linux-android
 [ -d src-tauri/gen/android ] || tauri android init --ci --skip-targets-install
+# `tauri android init` starts with the Tauri logo.
+tauri icon src-tauri/icons/hemo.svg -o build/icons >/dev/null
+cp -r build/icons/android/. src-tauri/gen/android/app/src/main/res/
 libs=src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a
 mkdir -p "$libs"
 cp build/blood-browser-android-arm64 "$libs/libblood.so"
+sed -i 's/minSdk = [0-9]*/minSdk = 30/' src-tauri/gen/android/app/build.gradle.kts
 # Executables must be extracted from the APK to be run.
 gradle=src-tauri/gen/android/app/build.gradle.kts
 grep -q useLegacyPackaging "$gradle" ||

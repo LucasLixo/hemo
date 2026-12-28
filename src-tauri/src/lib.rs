@@ -68,21 +68,24 @@ fn save(app: AppHandle, data: Data) -> Result<(), String> {
     std::fs::write(&tmp, json).and_then(|_| std::fs::rename(&tmp, &file)).map_err(|e| e.to_string())
 }
 
-/// Returns false if the user cancels. The dialog also works with Android's content URIs.
+/// Asks where to save; false means cancelled. The dialog also works with Android's content URIs.
+/// Must not run on the main thread.
+fn write_to_chosen(app: &AppHandle, name: &str, bytes: &[u8]) -> Result<bool, String> {
+    let Some(path) = app.dialog().file().set_file_name(name).blocking_save_file() else {
+        return Ok(false);
+    };
+    let mut options = OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    app.fs().open(path, options).and_then(|mut file| file.write_all(bytes)).map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
 #[tauri::command]
 async fn export_settings(app: AppHandle) -> Result<bool, String> {
     let json = serde_json::to_vec_pretty(&read_data(&app)?).map_err(|e| e.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || {
-        let Some(path) = app.dialog().file().set_file_name("hemo-settings.json").blocking_save_file() else {
-            return Ok(false);
-        };
-        let mut options = OpenOptions::new();
-        options.write(true).create(true).truncate(true);
-        app.fs().open(path, options).and_then(|mut file| file.write_all(&json)).map_err(|e| e.to_string())?;
-        Ok(true)
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || write_to_chosen(&app, "hemo-settings.json", &json))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Only a file with the shape of an export is accepted, so a wrong pick cannot wipe the settings.
@@ -300,7 +303,11 @@ fn save_download(app: &AppHandle, input: &str, format: &str) -> Result<String, S
     };
     let data = read_data(app)?;
     let (eff, fetched) = resolve(app, &data.rules, &normalize(input, &data.search)?)?;
-    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    // Android apps cannot write to a folder the user can browse, so the file is built in the
+    // cache and then copied to wherever the system dialog says.
+    let dir = if cfg!(target_os = "android") { app.path().app_cache_dir() } else { app.path().download_dir() }
+        .map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let name: String = eff.url.split("://").last().unwrap_or("page")
         .chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).take(60).collect();
     let name = name.trim_matches('-');
@@ -317,6 +324,12 @@ fn save_download(app: &AppHandle, input: &str, format: &str) -> Result<String, S
         run_blood(app, &args)?;
     } else {
         std::fs::write(&file, run_blood(app, &args)?).map_err(|e| e.to_string())?;
+    }
+    if cfg!(target_os = "android") {
+        let bytes = std::fs::read(&file).map_err(|e| e.to_string());
+        let _ = std::fs::remove_file(&file);
+        let name = file.file_name().and_then(|n| n.to_str()).unwrap_or("page");
+        return Ok(if write_to_chosen(app, name, &bytes?)? { name.to_string() } else { String::new() });
     }
     Ok(file.to_string_lossy().into_owned())
 }
