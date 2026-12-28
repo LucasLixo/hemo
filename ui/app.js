@@ -83,6 +83,7 @@ function refresh() {
   if (view === 'start') renderFavorites();
   if (view === 'history') renderHistory();
   updateStar();
+  syncBackListener();
   showLink('');
   renderTabs();
   status(tab.status);
@@ -181,6 +182,7 @@ function wireFrame(owner) {
   // Keys pressed inside the page do not reach the outer document.
   doc.addEventListener('keydown', onKey);
   hintLinks(doc);
+  handleSideButtons(doc);
   if (owner === tab) {
     marks = [];
     if (!$('findbar').hidden) search();
@@ -468,6 +470,7 @@ function openFind() {
   $('needle').focus();
   $('needle').select();
   search();
+  syncBackListener();
 }
 
 function closeFind() {
@@ -475,12 +478,68 @@ function closeFind() {
   const doc = tab?.frame.contentDocument;
   if (doc?.body) clearMarks(doc);
   marks = [];
+  syncBackListener();
+}
+
+// One step back: a panel, then the pages of the tab, then its start screen.
+function goBack() {
+  if (panel) {
+    panel = '';
+    refresh();
+  } else if (tab.back.length) open(tab.back.at(-1), 'back');
+  else if (tab.page) home(true);
+}
+
+function goForward() {
+  if (tab.forward.length) open(tab.forward.at(-1), 'forward');
+}
+
+// Back and forward buttons on the side of a mouse.
+function onSideButton(event) {
+  if (event.button !== 3 && event.button !== 4) return;
+  event.preventDefault(); // the webview must not walk its own history
+  if (event.type === 'mouseup') (event.button === 3 ? goBack : goForward)();
+}
+
+function handleSideButtons(doc) {
+  doc.addEventListener('mousedown', onSideButton);
+  doc.addEventListener('mouseup', onSideButton);
+}
+
+// The Android back gesture or button. While it is listened to, Android never leaves the app,
+// so the listener exists only while there is somewhere to go back to.
+const onAndroid = /Android/.test(navigator.userAgent);
+let backListener = null;
+let backQueue = Promise.resolve(); // registering is asynchronous: one change at a time
+
+function onSystemBack() {
+  if (!$('findbar').hidden) closeFind();
+  else goBack();
+}
+
+function syncBackListener() {
+  if (!onAndroid) return;
+  backQueue = backQueue.then(async () => {
+    const wanted = !$('findbar').hidden || !$('back').disabled;
+    if (wanted && !backListener) backListener = await window.__TAURI__.app.onBackButtonPress(onSystemBack);
+    else if (!wanted && backListener) {
+      const listener = backListener;
+      backListener = null;
+      await listener.unregister();
+    }
+  }).catch(fail);
 }
 
 function onKey(event) {
   const command = event.ctrlKey || event.metaKey;
   const key = event.key.toLowerCase();
-  if (command && key === 't') {
+  if ((event.altKey && key === 'arrowleft') || key === 'browserback') {
+    event.preventDefault();
+    goBack();
+  } else if ((event.altKey && key === 'arrowright') || key === 'browserforward') {
+    event.preventDefault();
+    goForward();
+  } else if (command && key === 't') {
     event.preventDefault();
     newTab();
   } else if (command && key === 'w') {
@@ -509,16 +568,8 @@ $('find-close').addEventListener('click', closeFind);
 
 $('bar').addEventListener('submit', (e) => { e.preventDefault(); open($('address').value, undefined, tab, true); });
 $('home').addEventListener('click', () => home());
-$('back').addEventListener('click', () => {
-  if (panel) {
-    panel = '';
-    refresh();
-  } else if (tab.back.length) open(tab.back.at(-1), 'back');
-  else home(true);
-});
-$('forward').addEventListener('click', () => {
-  if (tab.forward.length) open(tab.forward.at(-1), 'forward');
-});
+$('back').addEventListener('click', goBack);
+$('forward').addEventListener('click', goForward);
 $('theme').addEventListener('click', () => { data.theme = dark() ? 'light' : 'dark'; persist(); applyTheme(); });
 system.addEventListener('change', applyTheme);
 
@@ -545,6 +596,7 @@ $('download').addEventListener('change', async () => {
 });
 
 hintLinks(document); // favorites and history
+handleSideButtons(document);
 newTab();
 applyLanguage();
 invoke('load_history').then(
