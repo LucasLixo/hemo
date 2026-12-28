@@ -15,6 +15,12 @@ tools = { node = "{{vars.node}}" }
 run = ["git submodule update --init", "npm ci", "scripts/fetch-blood.sh", "scripts/vendor-ui.sh"]
 run_windows = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup.ps1"
 
+# Changes files but never commits; build everything before committing.
+[tasks.update]
+description = "Update Blood Browser, Rust, Node, npm packages and crates"
+tools = { rust = "{{vars.rust}}", node = "{{vars.node}}" }
+run = "node scripts/update.mjs"
+
 [tasks.test]
 description = "Rule and UI tests"
 tools = { rust = "{{vars.rust}}", node = "{{vars.node}}" }

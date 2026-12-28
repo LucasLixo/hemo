@@ -1,1 +1,2 @@
 *.sh text eol=lf
+BLOOD_VERSION text eol=lf

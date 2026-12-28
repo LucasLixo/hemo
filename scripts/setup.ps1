@@ -6,10 +6,12 @@ function Check { if ($LASTEXITCODE) { exit $LASTEXITCODE } }
 git submodule update --init; Check
 npm ci; Check
 
-$tag = 'v0.1.10'
+$tag = (Get-Content BLOOD_VERSION -Raw).Trim()
 $asset = 'blood-browser-windows-x64.exe'
 $out = 'src-tauri/binaries/blood-browser-x86_64-pc-windows-msvc.exe'
-if (-not (Test-Path $out)) {
+$stamp = "$out.tag"
+$found = if (Test-Path $stamp) { (Get-Content $stamp -Raw).Trim() }
+if (-not (Test-Path $out) -or $found -ne $tag) {
     $base = "https://github.com/context-dot-dev/blood-browser/releases/download/$tag"
     $tmp = New-Item -ItemType Directory (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid()))
     try {
@@ -18,7 +20,8 @@ if (-not (Test-Path $out)) {
         $hash = (Get-FileHash "$tmp/$asset" -Algorithm SHA256).Hash.ToLower()
         if ((Get-Content "$tmp/SHA256SUMS") -notcontains "$hash  $asset") { throw 'Blood SHA256 mismatch' }
         New-Item -ItemType Directory -Force src-tauri/binaries | Out-Null
-        Move-Item "$tmp/$asset" $out
+        Move-Item -Force "$tmp/$asset" $out
+        Set-Content $stamp $tag
     } finally { Remove-Item -Recurse -Force $tmp }
 }
 

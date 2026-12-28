@@ -1,8 +1,8 @@
 #!/bin/sh
-# Downloads Blood Browser at the submodule tag and checks its SHA256.
+# Downloads the Blood Browser release named in BLOOD_VERSION and checks its SHA256.
 set -eu
 cd "$(dirname "$0")/.."
-tag=v0.1.10
+tag=$(cat BLOOD_VERSION)
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64)  asset=blood-browser-linux-x64.gz;   triple=x86_64-unknown-linux-gnu ;;
   Linux-aarch64) asset=blood-browser-linux-arm64.gz; triple=aarch64-unknown-linux-gnu ;;
@@ -12,7 +12,8 @@ case "$(uname -s)-$(uname -m)" in
 esac
 out=src-tauri/binaries/blood-browser-$triple
 case $asset in *.exe) out=$out.exe ;; esac
-[ -x "$out" ] && exit 0
+# The tag of the downloaded binary is kept beside it, so a new version replaces it.
+[ -x "$out" ] && [ "$(cat "$out.tag" 2>/dev/null)" = "$tag" ] && exit 0
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 base=https://github.com/context-dot-dev/blood-browser/releases/download/$tag
 curl -fsSL -o "$tmp/$asset" "$base/$asset"
@@ -21,3 +22,4 @@ curl -fsSL -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
 mkdir -p src-tauri/binaries
 case $asset in *.gz) gunzip -c "$tmp/$asset" > "$out" ;; *) cp "$tmp/$asset" "$out" ;; esac
 chmod +x "$out"
+echo "$tag" > "$out.tag"

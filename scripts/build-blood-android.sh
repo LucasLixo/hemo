@@ -28,3 +28,4 @@ git apply "$patch"
 trap 'git apply -R "$patch"' EXIT
 blood pkg fetch
 blood build app.main --target android-arm64 -o "$out"
+cp ../../BLOOD_VERSION "$out.tag"

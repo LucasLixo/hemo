@@ -4,7 +4,9 @@ set -eu
 cd "$(dirname "$0")/.."
 export ANDROID_HOME="$(mise where android-sdk@24.0)"
 export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
-[ -x build/blood-browser-android-arm64 ] || mise run build:blood-android
+# Rebuilt when BLOOD_VERSION changes.
+[ -x build/blood-browser-android-arm64 ] && cmp -s BLOOD_VERSION build/blood-browser-android-arm64.tag ||
+    mise run build:blood-android
 rustup target add aarch64-linux-android
 [ -d src-tauri/gen/android ] || tauri android init --ci --skip-targets-install
 # `tauri android init` starts with the Tauri logo.

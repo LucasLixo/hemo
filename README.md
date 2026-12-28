@@ -5,6 +5,7 @@ A Markdown web page reader: [Blood Browser](https://github.com/context-dot-dev/b
 ## Usage
     mise trust                        # each task installs only what it uses
     mise run test
+    mise run update                   # newer Blood, Rust, Node and libraries; does not commit
     mise run build:flatpak            # build and install; open with: flatpak run app.hemo.reader
     mise run dev                      # needs webkit2gtk-4.1 on the system
     mise run build:blood-android      # installs the NDK if missing
@@ -18,7 +19,7 @@ A Markdown web page reader: [Blood Browser](https://github.com/context-dot-dev/b
 - Rule variables: `{url} {origin} {host} {path} {date} {time} {datetime} {timestamp} {http_date} {uuid} {ua_chrome} {ua_firefox} {ua_mobile}`, usable in patterns (literal inside `regex:`), headers, cookies, parameters and User-Agent
 - Page cache with a size limit (50 MB by default, can be turned off). Pages fetched with custom headers or cookies are never stored
 - `ui/`: tabs, find in page, history (can be turned off), settings export/import (English, pt-BR and es-ES)
-- `vendor/blood-browser`: submodule at tag v0.1.10
+- `vendor/blood-browser`: submodule at the release named in `BLOOD_VERSION`
 
 ## Status
 - Linux: works as a Flatpak (local install).
