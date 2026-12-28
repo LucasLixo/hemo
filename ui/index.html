@@ -66,36 +66,65 @@
     </section>
     <section id="config" hidden>
       <h1 data-i18n="settings">Settings</h1>
-      <label><span data-i18n="language">Language</span>
-        <select id="language">
-          <option value="" data-i18n="auto">Automatic</option>
-          <option value="en">English</option>
-          <option value="pt-BR">Português (Brasil)</option>
-          <option value="es-ES">Español (España)</option>
-        </select></label>
-      <label><span data-i18n="engine"></span> <select id="engine"></select></label>
-      <label><span data-i18n="search_engine"></span> <input id="search" placeholder="https://lite.duckduckgo.com/lite/?q=%s"></label>
-      <label><span data-i18n="page_style"></span> <select id="page-style"></select></label>
-      <label class="check"><input type="checkbox" id="keep-history"> <span data-i18n="keep_history"></span></label>
-      <label class="check"><input type="checkbox" id="keep-cache"> <span data-i18n="keep_cache"></span></label>
-      <label><span data-i18n="cache_size"></span> <input type="number" id="cache-mb" min="1" max="1024"></label>
-      <button type="button" id="clear-cache" data-i18n="clear_cache"></button>
-      <h2 data-i18n="rules"></h2>
-      <p data-i18n="rules_help"></p>
-      <p data-i18n="headers_help"></p>
-      <p data-i18n="flatpak_help"></p>
-      <p><span data-i18n="variables_help"></span> <code>{url} {origin} {host} {path} {date} {time} {datetime} {timestamp} {http_date} {uuid} {ua_chrome} {ua_firefox} {ua_mobile}</code></p>
-      <div id="rules"></div>
-      <button id="add-rule" data-i18n="new_rule"></button>
-      <button id="save-config" data-i18n="save"></button>
-      <h2 data-i18n="backup"></h2>
-      <p data-i18n="backup_help"></p>
-      <button id="export" data-i18n="export"></button>
-      <button id="import" data-i18n="import"></button>
+
+      <div class="card">
+        <h2 data-i18n="section_general">General</h2>
+        <label><span data-i18n="language">Language</span>
+          <select id="language">
+            <option value="" data-i18n="auto">Automatic</option>
+            <option value="en">English</option>
+            <option value="pt-BR">Português (Brasil)</option>
+            <option value="es-ES">Español (España)</option>
+          </select></label>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="section_search">Search</h2>
+        <label><span data-i18n="engine"></span> <select id="engine"></select></label>
+        <label id="custom-search"><span data-i18n="search_engine"></span> <input id="search" placeholder="https://lite.duckduckgo.com/lite/?q=%s"></label>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="section_appearance">Appearance</h2>
+        <label><span data-i18n="page_style"></span> <select id="page-style"></select></label>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="section_privacy">Privacy and storage</h2>
+        <label class="check"><input type="checkbox" id="keep-history"> <span data-i18n="keep_history"></span></label>
+        <label class="check"><input type="checkbox" id="keep-cache"> <span data-i18n="keep_cache"></span></label>
+        <label><span data-i18n="cache_size"></span> <input type="number" id="cache-mb" min="1" max="1024"></label>
+        <button type="button" id="clear-cache" data-i18n="clear_cache"></button>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="rules"></h2>
+        <details class="help">
+          <summary data-i18n="how_rules">How rules work</summary>
+          <p data-i18n="rules_help"></p>
+          <p data-i18n="headers_help"></p>
+          <p data-i18n="flatpak_help"></p>
+          <p><span data-i18n="variables_help"></span> <code>{url} {origin} {host} {path} {date} {time} {datetime} {timestamp} {http_date} {uuid} {ua_chrome} {ua_firefox} {ua_mobile}</code></p>
+        </details>
+        <div id="rules"></div>
+        <button type="button" id="add-rule" data-i18n="new_rule"></button>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="backup"></h2>
+        <p data-i18n="backup_help"></p>
+        <div class="actions">
+          <button type="button" id="export" data-i18n="export"></button>
+          <button type="button" id="import" data-i18n="import"></button>
+        </div>
+      </div>
+
+      <div class="savebar"><button type="button" id="save-config" data-i18n="save"></button></div>
     </section>
   </main>
   <template id="rule">
-    <fieldset>
+    <details class="rule">
+      <summary></summary>
       <label><span data-i18n="pattern"></span> <input name="pattern" placeholder="*"></label>
       <label><span data-i18n="headers"></span> <textarea name="headers"></textarea></label>
       <label><span data-i18n="cookies"></span> <textarea name="cookies"></textarea></label>
@@ -105,8 +134,10 @@
       <label><span data-i18n="css_light"></span> <input name="css_light"></label>
       <label><span data-i18n="css_dark"></span> <input name="css_dark"></label>
       <label class="check"><input type="checkbox" name="css_replace"> <span data-i18n="css_replace"></span></label>
-      <button data-act="up"><svg class="icon" aria-hidden="true"><use href="#i-arrow_upward"/></svg></button> <button data-act="down"><svg class="icon" aria-hidden="true"><use href="#i-arrow_downward"/></svg></button> <button data-act="remove" data-i18n="remove"></button>
-    </fieldset>
+      <div class="actions">
+      <button type="button" data-act="up"><svg class="icon" aria-hidden="true"><use href="#i-arrow_upward"/></svg></button> <button type="button" data-act="down"><svg class="icon" aria-hidden="true"><use href="#i-arrow_downward"/></svg></button> <button type="button" data-act="remove" data-i18n="remove"></button>
+      </div>
+    </details>
   </template>
   <script src="vendor/markdown-it.min.js"></script>
   <script src="vendor/purify.min.js"></script>

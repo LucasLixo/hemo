@@ -41,8 +41,19 @@ li { display: flex; gap: 8px; margin-bottom: 8px; }
 li a { flex: 1; padding: 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--accent); overflow-wrap: anywhere; }
 li a small { color: var(--fg); opacity: .6; overflow-wrap: anywhere; }
 label { display: block; margin: 8px 0; }
-label input:not([type="checkbox"]), label textarea { display: block; width: 100%; }
-fieldset { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 12px; }
+label input:not([type="checkbox"]), label textarea, label select { display: block; width: 100%; }
+label.check { display: flex; gap: 8px; align-items: flex-start; }
+label.check input { flex: none; margin-top: 3px; }
+summary { cursor: pointer; padding: 8px 0; overflow-wrap: anywhere; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px 12px; margin-bottom: 14px; }
+.card h2 { font-size: 16px; margin: 10px 0 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rule { border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; margin-bottom: 10px; }
+.rule[open] { padding-bottom: 10px; }
+#config { padding-bottom: 0; }
+/* The one button that applies the whole screen stays in sight. */
+.savebar { position: sticky; bottom: 0; display: flex; justify-content: flex-end; padding: 10px 0; background: var(--bg); border-top: 1px solid var(--line); }
+.savebar button { flex: 0 1 220px; height: 36px; background: var(--accent); border-color: var(--accent); color: var(--bg); }
 @media (max-width: 600px) {
   header { flex-wrap: wrap; }
   #bar { order: 1; flex-basis: 100%; }

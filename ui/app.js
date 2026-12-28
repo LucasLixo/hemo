@@ -342,13 +342,23 @@ function fillPresets(select, presets, chosen, custom) {
 
 const styleIndex = (light, dark) => STYLES.findIndex((s) => s.light === light && s.dark === dark);
 
-function addRule(rule = {}) {
+function showCustomSearch() {
+  $('custom-search').hidden = $('engine').value !== ''; // '' is the "Custom" option
+}
+
+// A rule is collapsed under its pattern; a new one starts open.
+function addRule(rule = {}, open = false) {
   const node = $('rule').content.firstElementChild.cloneNode(true);
   for (const field of node.querySelectorAll('[name]')) {
     if (field.type === 'checkbox') field.checked = !!rule[field.name];
     else field.value = rule[field.name] ?? '';
   }
   for (const label of node.querySelectorAll('[data-i18n]')) label.textContent = t(label.dataset.i18n);
+  node.open = open;
+  const pattern = node.querySelector('[name="pattern"]');
+  const name = () => { node.querySelector('summary').textContent = pattern.value.trim() || t('new_rule'); };
+  pattern.addEventListener('input', name);
+  name();
   const preset = node.querySelector('[data-preset]');
   const [light, dark_] = ['css_light', 'css_dark'].map((name) => node.querySelector(`[name="${name}"]`));
   fillPresets(preset, RULE_STYLES, RULE_STYLES.findIndex((s) => s.light === light.value && s.dark === dark_.value), true);
@@ -369,7 +379,7 @@ $('rules').addEventListener('click', (event) => {
   const act = event.target.closest('[data-act]')?.dataset.act;
   if (!act) return;
   event.preventDefault();
-  const box = event.target.closest('fieldset');
+  const box = event.target.closest('.rule');
   if (act === 'remove') box.remove();
   if (act === 'up') box.previousElementSibling?.before(box);
   if (act === 'down') box.nextElementSibling?.after(box);
@@ -385,7 +395,8 @@ function fillSettings() {
   $('keep-cache').checked = !data.disable_cache;
   $('cache-mb').value = data.cache_mb || 50;
   $('rules').replaceChildren();
-  data.rules.forEach(addRule);
+  data.rules.forEach((rule) => addRule(rule));
+  showCustomSearch();
 }
 
 $('export').addEventListener('click', async () => {
@@ -423,9 +434,10 @@ $('clear-cache').addEventListener('click', () => {
 $('engine').addEventListener('change', () => {
   const chosen = SEARCH_ENGINES[$('engine').value || -1];
   if (chosen) $('search').value = chosen.url;
-  else $('search').focus();
+  showCustomSearch();
+  if (!chosen) $('search').focus();
 });
-$('add-rule').addEventListener('click', () => addRule());
+$('add-rule').addEventListener('click', () => addRule({}, true));
 $('save-config').addEventListener('click', async () => {
   data.search = $('search').value.trim();
   const chosenStyle = STYLES[$('page-style').value || -1]; // none: keep the imported custom one
