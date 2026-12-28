@@ -4,6 +4,16 @@ A Markdown web page reader: [Blood Browser](https://github.com/context-dot-dev/b
 
 `markdown` `markdown-browser` `reader-mode` `tauri` `rust` `blood-browser` `linux` `flatpak` `android` `windows`
 
+## Supported platforms
+
+| Platform | Package | Requirements | State |
+|----------|---------|--------------|-------|
+| Linux | Flatpak | x86_64 | Works; built and installed locally |
+| Android | APK (debug) | Android 11 (API 30) or later, arm64 | Tested on the Android 15 emulator, not on a physical phone |
+| Windows | portable `.exe` | x86_64 | Build script written; never built or run on Windows |
+
+macOS and iOS are not supported.
+
 ## Screenshots
 
 ### Desktop
