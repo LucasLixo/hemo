@@ -10,6 +10,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { submodules: true }
+      # mise-action unpacks with unzip, which Windows runners only have inside Git.
+      - run: Add-Content $env:GITHUB_PATH 'C:\Program Files\Git\usr\bin'
+        shell: pwsh
       - uses: jdx/mise-action@v2
         with: { install: false }
       - run: mise trust && mise run build:windows
