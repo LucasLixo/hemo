@@ -64,7 +64,31 @@
       <ul id="visits"></ul>
       <p id="no-visits" data-i18n="history_empty"></p>
     </section>
-    <section id="config" hidden>
+    <iframe id="config" hidden></iframe>
+  </main>
+  <!-- A document of its own, so it wears the same stylesheet as the pages. -->
+  <template id="settings-view">
+    <style>
+      /* Only layout: colors, type and controls come from the chosen stylesheet. */
+      main { padding-bottom: 0 !important; }
+      .card { border: 1px solid rgba(128, 128, 128, .35); border-radius: 10px; padding: 8px 14px 12px; margin: 0 0 14px; }
+      .card h2 { font-size: 1.15rem; margin: 6px 0 10px; }
+      label { display: block; margin: 8px 0; }
+      label input:not([type="checkbox"]), label textarea, label select { display: block; width: 100%; }
+      label.check { display: flex; gap: 8px; align-items: flex-start; }
+      label.check input { flex: none; }
+      summary { cursor: pointer; overflow-wrap: anywhere; }
+      code { white-space: normal; overflow-wrap: anywhere; }
+      button { width: auto; margin: 0; }
+      .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .rule { border: 1px solid rgba(128, 128, 128, .35); border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; }
+      /* The one button that applies the whole screen stays in sight. */
+      .savebar { position: sticky; bottom: 0; display: flex; justify-content: flex-end; padding: 10px 0; background: var(--app-bg); border-top: 1px solid rgba(128, 128, 128, .35); }
+      .savebar button { min-width: 180px; }
+      .icon { width: 20px; height: 20px; fill: currentColor; vertical-align: middle; pointer-events: none; }
+      [hidden] { display: none !important; }
+    </style>
+    <main>
       <h1 data-i18n="settings">Settings</h1>
 
       <div class="card">
@@ -120,8 +144,8 @@
       </div>
 
       <div class="savebar"><button type="button" id="save-config" data-i18n="save"></button></div>
-    </section>
-  </main>
+    </main>
+  </template>
   <template id="rule">
     <details class="rule">
       <summary></summary>

@@ -1,5 +1,13 @@
 const { invoke } = window.__TAURI__.core;
-const $ = (id) => document.getElementById(id);
+// The settings screen is a document inside a frame, written once from its template.
+const configDoc = document.getElementById('config').contentDocument;
+configDoc.open();
+configDoc.write('<!doctype html><meta charset="utf-8"><style id="theme-css"></style><body></body>');
+configDoc.close();
+for (const node of [document.getElementById('settings-view').content, document.querySelector('body > svg')]) {
+  configDoc.body.append(configDoc.importNode(node, true));
+}
+const $ = (id) => document.getElementById(id) ?? configDoc.getElementById(id);
 const md = window.markdownit({ html: false, linkify: true });
 const system = matchMedia('(prefers-color-scheme: dark)');
 
@@ -25,13 +33,16 @@ const fail = (error) => status(translate(lang, String(error)));
 
 function applyLanguage() {
   lang = resolveLanguage(data.language, navigator.languages);
-  document.documentElement.lang = lang;
-  for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n);
-  for (const node of document.querySelectorAll('[data-i18n-title]')) {
-    node.title = t(node.dataset.i18nTitle);
-    node.setAttribute('aria-label', node.title);
+  for (const doc of [document, configDoc]) {
+    doc.documentElement.lang = lang;
+    for (const node of doc.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n);
+    for (const node of doc.querySelectorAll('[data-i18n-title]')) {
+      node.title = t(node.dataset.i18nTitle);
+      node.setAttribute('aria-label', node.title);
+    }
+    for (const node of doc.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = t(node.dataset.i18nPlaceholder);
   }
-  for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = t(node.dataset.i18nPlaceholder);
+  $('config').title = t('settings');
   for (const each of tabs) each.frame.title = t('page');
   renderTabs();
 }
@@ -122,6 +133,25 @@ function closeTab(closed) {
 function applyTheme() {
   document.documentElement.dataset.theme = dark() ? 'dark' : 'light';
   for (const each of tabs) if (each.page) render(each);
+  styleSettings();
+}
+
+let styleRequest = 0;
+// The settings use the stylesheet chosen for the pages.
+async function styleSettings() {
+  const request = ++styleRequest;
+  const isDark = dark();
+  let sheet;
+  try { sheet = await invoke('style_sheet', { dark: isDark }); } catch (error) { fail(error); }
+  const css = sheet || await defaultCss();
+  if (request !== styleRequest) return; // a newer choice is on its way
+  const root = configDoc.documentElement;
+  root.dataset.theme = isDark ? 'dark' : 'light';
+  $('theme-css').textContent = forceScheme(css, isDark);
+  // The save bar covers what scrolls under it with the background of the stylesheet.
+  const background = [configDoc.body, root].map((node) => getComputedStyle(node).backgroundColor)
+    .find((color) => color !== 'rgba(0, 0, 0, 0)');
+  root.style.setProperty('--app-bg', background ?? (isDark ? '#17171a' : '#fff'));
 }
 
 // With no CSS rule, pages use the bundled Pico.
@@ -348,7 +378,7 @@ function showCustomSearch() {
 
 // A rule is collapsed under its pattern; a new one starts open.
 function addRule(rule = {}, open = false) {
-  const node = $('rule').content.firstElementChild.cloneNode(true);
+  const node = configDoc.importNode($('rule').content.firstElementChild, true);
   for (const field of node.querySelectorAll('[name]')) {
     if (field.type === 'checkbox') field.checked = !!rule[field.name];
     else field.value = rule[field.name] ?? '';
@@ -452,6 +482,7 @@ $('save-config').addEventListener('click', async () => {
   )).filter((rule) => rule.pattern);
   if (await persist()) {
     applyLanguage();
+    styleSettings();
     status(t('saved'));
   }
 });
@@ -608,6 +639,9 @@ $('download').addEventListener('change', async () => {
 
 hintLinks(document); // favorites and history
 handleSideButtons(document);
+// Keys and side buttons pressed in the settings stay in their document.
+configDoc.addEventListener('keydown', onKey);
+handleSideButtons(configDoc);
 newTab();
 applyLanguage();
 invoke('load_history').then(

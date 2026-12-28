@@ -446,6 +446,21 @@ fn save_download(app: &AppHandle, input: &str, format: &str) -> Result<String, S
     Ok(file.to_string_lossy().into_owned())
 }
 
+/// The general stylesheet of the settings, for the screen itself; `None` is the bundled one.
+#[tauri::command]
+async fn style_sheet(app: AppHandle, dark: bool) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let data = read_data(&app)?;
+        let source = if dark { &data.style_dark } else { &data.style_light };
+        if source.is_empty() {
+            return Ok(None);
+        }
+        css(&app, &data, source).map(Some).map_err(|e| format!("warn.css|{source}: {e}"))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 async fn open_page(app: AppHandle, input: String, reload: bool) -> Result<Page, String> {
     tauri::async_runtime::spawn_blocking(move || load_page(&app, &input, reload)).await.map_err(|e| e.to_string())?
@@ -461,7 +476,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .invoke_handler(tauri::generate_handler![load, save, load_history, save_history, clear_cache, open_page, download, export_settings, import_settings])
+        .invoke_handler(tauri::generate_handler![load, save, load_history, save_history, clear_cache, style_sheet, open_page, download, export_settings, import_settings])
         .run(tauri::generate_context!())
         .expect("failed to start Hemo");
 }
