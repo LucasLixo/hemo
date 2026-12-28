@@ -45,6 +45,7 @@ The version number lives in `package.json`, `core/Cargo.toml`, `src-tauri/Cargo.
 - Android: status bar icons follow the system theme, not the app theme
 - Some HTML tags, such as `<sup>`, show up as text
 - Open tabs are not restored after restarting
+- Android: after a page fails to load, Blood Browser v0.1.12 crashes as it exits; the error is still shown
 - YouTube does not play inside the app on Linux
 
 ## [0.2.0] - 2026-12-27

@@ -421,6 +421,20 @@ async fn dns_test(server: String) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
+/// What Blood itself said. On Android it may crash while leaving after an error, and the noise of
+/// that crash would end up in the message.
+fn error_message(stderr: &str) -> String {
+    let own: Vec<&str> = stderr
+        .lines()
+        .filter(|line| line.starts_with("blood-browser:"))
+        .collect();
+    if own.is_empty() {
+        stderr.trim().to_string()
+    } else {
+        own.join("\n")
+    }
+}
+
 fn run_blood(app: &AppHandle, args: &[String]) -> Result<Vec<u8>, String> {
     let mut command = blood(app)?;
     command.args(args);
@@ -429,7 +443,7 @@ fn run_blood(app: &AppHandle, args: &[String]) -> Result<Vec<u8>, String> {
     }
     let out = command.output().map_err(|e| format!("err.blood|{e}"))?;
     if !out.status.success() {
-        let message = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        let message = error_message(&String::from_utf8_lossy(&out.stderr));
         // A killed process says nothing; report how it ended.
         return Err(if message.is_empty() {
             format!("err.blood|{}", out.status)
@@ -596,11 +610,6 @@ fn load_page(app: &AppHandle, input: &str, reload: bool) -> Result<Page, String>
             let _ = std::fs::remove_file(dir.join(&name));
         }
     }
-    let warnings = if fetched.is_some() {
-        vec!["warn.protected".to_string()]
-    } else {
-        Vec::new()
-    };
     Ok(show(app, &data, page, warnings))
 }
 
